@@ -6,34 +6,52 @@
 <title>コード拾い</title>
 <meta name="claude:search" content="流れている音楽や音声ファイルからギターのコード進行を推定するアプリ。キーやカポ位置を変えて、弾きやすいコード譜にできる。">
 <style>
-:root{--bg:#faf7f2;--fg:#222;--card:#fff;--line:#ddd4c6;--ac:#c2571a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17140f;--fg:#eee8dd;--card:#231f18;--line:#423b2f;--ac:#f08a45;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#17140f;--fg:#eee8dd;--card:#231f18;--line:#423b2f;--ac:#f08a45;color-scheme:dark}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
-main{max-width:640px;margin:auto;padding:16px}
-button,.file{font:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);cursor:pointer}
-#mic{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:700}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
-#now{font-size:64px;font-weight:800;text-align:center;color:var(--ac)}
-#sheet{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-#sheet button{font-size:20px;font-weight:700;padding:14px 2px}
-small,#msg{opacity:.75}
-#shapes{font-family:monospace;line-height:1.8;white-space:pre-wrap}
+:root{--bg:#f4f1ec;--fg:#1d1a17;--card:#fff;--line:#e2dace;--ac:#e0641f;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0e11;--fg:#f3efe8;--card:#1b191f;--line:#302c36;--ac:#ff8a3d;--on:#1b0d03;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f0e11;--fg:#f3efe8;--card:#1b191f;--line:#302c36;--ac:#ff8a3d;--on:#1b0d03;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px;display:grid;gap:14px}
+h1{margin:0;font-size:20px;letter-spacing:.06em}
+section{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+h2{margin:0 0 10px;font-size:12px;opacity:.6;letter-spacing:.1em}
+#now{font-size:88px;font-weight:800;text-align:center;color:var(--ac);line-height:1.2}
+#meter{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:8px 0}
+#level{height:100%;width:0;background:var(--ac);transition:width .2s}
+#msg{text-align:center;opacity:.75;font-size:13px}
+button,.file{font:inherit;font-weight:600;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);cursor:pointer;text-align:center}
+#mic,#easy{background:var(--ac);border-color:var(--ac);color:var(--on)}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:10px}
+#key{display:block;text-align:center;margin-top:10px}
+#sheet{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#sheet:empty::after{content:"ここにコードが並びます";grid-column:1/-1;opacity:.5;text-align:center;padding:20px}
+#sheet button{font-size:20px;min-height:60px;padding:4px}
+#shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;text-align:center;font-weight:700}
+svg{width:100%;fill:currentColor;stroke:currentColor;font-size:9px}
 </style>
 </head>
 <body>
 <main>
 <h1>🎸 コード拾い</h1>
-<div class="row"><button id="mic">🎤 聴き取り開始</button><label class="file">📁 音声ファイル<input id="file" type="file" accept="audio/*" hidden></label></div>
-<div id="msg">曲を流して開始してください。</div>
+<section>
 <div id="now">–</div>
-<div class="row"><button id="down">キー −</button><button id="up">キー ＋</button><button id="easy">✨ かんたん化</button></div>
-<div class="row"><b id="key"></b></div>
-<label><input type="checkbox" id="simple" checked> 7thを省いてシンプルに</label>
-<div class="row"><button id="copy">コピー</button><button id="undo">1つ戻す</button><button id="clear">全消去</button></div>
+<div id="meter"><div id="level"></div></div>
+<div id="msg">取り込み方法を選んでください。</div>
+<div class="row"><button id="mic">🎤 マイク</button><button id="tab" hidden>💻 PCの音</button><label class="file">📁 録音・録画<input id="file" type="file" accept="audio/*,video/*" hidden></label></div>
+<p><small>スマホで流している曲は直接取り込めません。画面録画（デバイスの音声をオン）をして「録音・録画」で読み込んでください。</small></p>
+</section>
+<section>
+<h2>キー調整</h2>
+<div class="row"><button id="down">♭ 下げる</button><button id="up">♯ 上げる</button><button id="easy">✨ かんたん化</button></div>
+<b id="key"></b>
+<label><input type="checkbox" id="simple" checked> 7thを省く</label>
+</section>
+<section>
+<h2>コード進行（タップで削除）</h2>
 <div id="sheet"></div>
-<p><small>コードをタップすると削除できます。自動推定なので間違うこともあります。</small></p>
-<div id="shapes"></div>
+<div class="row"><button id="copy">コピー</button><button id="undo">1つ戻す</button><button id="clear">全消去</button></div>
+</section>
+<section><h2>押さえ方</h2><div id="shapes"></div></section>
 </main>
 <script>
 const N=['C','C#','D','E♭','E','F','F#','G','A♭','A','B♭','B'];
@@ -44,7 +62,7 @@ let chords=[],shift=0,last='',count=0,stream=null,ctx,timer;
 
 function detect(buf,rate){
   const n=buf.length;let e=0;for(const x of buf)e+=x*x;
-  if(Math.sqrt(e/n)<0.005)return null;
+  if(Math.sqrt(e/n)<0.002)return null;
   const w=new Float32Array(n);
   for(let i=0;i<n;i++)w[i]=buf[i]*(0.5-0.5*Math.cos(2*Math.PI*i/n));
   const ch=Array(12).fill(0);
@@ -83,26 +101,44 @@ function render(){
     return b;
   }));
   const u=new Map(merged().map(c=>[name(c),shape(c)]));
-  $('shapes').textContent='';
-  if(u.size){$('shapes').append('押さえ方（左が6弦／x=弾かない）');for(const[k,v]of u){const d=document.createElement('div');d.textContent=k.padEnd(5,' ')+v;$('shapes').append(d)}}
+  $('shapes').innerHTML=[...u].map(([k,v])=>`<div>${k}${diagram(v)}</div>`).join('');
+}
+function diagram(v){
+  const f=(v.includes('-')?v.split('-'):[...v]).map(x=>x==='x'?-1:+x);
+  const max=Math.max(...f),base=max>4?Math.min(...f.filter(x=>x>0)):1;
+  let g='';
+  for(let i=0;i<6;i++)g+=`<path d="M${15+i*10} 16V76"/>`;
+  for(let i=0;i<5;i++)g+=`<path d="M15 ${16+i*15}H65"/>`;
+  f.forEach((n,i)=>{const x=15+i*10;
+    g+=n>0?`<circle cx="${x}" cy="${8.5+(n-base+1)*15}" r="4"/>`:`<text x="${x-3}" y="12" stroke="none">${n?'×':'○'}</text>`});
+  if(base>1)g+=`<text x="68" y="27" stroke="none">${base}f</text>`;
+  return `<svg viewBox="0 0 80 82">${g}</svg>`;
 }
 function add(c){
   if(!c)return;
   const k=c.r+c.q;count=k===last?count+1:1;last=k;
   if(count===2){chords.push(c);$('now').textContent=name(c);render()}
 }
-function stop(){clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());ctx?.close();stream=ctx=null;$('mic').textContent='🎤 聴き取り開始';$('msg').textContent='停止しました。'}
-$('mic').onclick=async()=>{
+function stop(){clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());ctx?.close();stream=ctx=null;$('mic').textContent='🎤 マイク';$('tab').textContent='💻 PCの音';$('level').style.width='0';$('msg').textContent='停止しました。'}
+async function listen(btn,get){
   if(stream)return stop();
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    stream=await get();
+    if(!stream.getAudioTracks().length){stop();$('msg').textContent='音声が共有されていません。「音声も共有」をオンにしてください。';return}
     ctx=new AudioContext();await ctx.resume();
-    const an=ctx.createAnalyser();an.fftSize=16384;ctx.createMediaStreamSource(stream).connect(an);
+    const an=ctx.createAnalyser();an.fftSize=16384;ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(an);
     const buf=new Float32Array(an.fftSize);last='';
-    timer=setInterval(()=>{an.getFloatTimeDomainData(buf);add(detect(buf,ctx.sampleRate))},400);
-    $('mic').textContent='■ 停止';$('msg').textContent='🔴 聴き取り中…';
-  }catch(e){stream=null;$('msg').textContent='ここではマイクを使えません。ブラウザ（Chromeなど）で開いてマイクを許可するか、音声ファイルを選んでください。'}
-};
+    timer=setInterval(()=>{an.getFloatTimeDomainData(buf);
+      const rms=Math.sqrt(buf.reduce((v,x)=>v+x*x,0)/buf.length);
+      $('level').style.width=Math.min(100,rms*600)+'%';
+      $('msg').textContent=rms<0.002?'音が小さいか、届いていません。':'🔴 聴き取り中…';
+      add(detect(buf,ctx.sampleRate))},400);
+    btn.textContent='■ 停止';
+  }catch(e){stop();$('msg').textContent='音を取り込めませんでした。許可の設定を確認してください。'}
+}
+$('mic').onclick=()=>listen($('mic'),()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}}));
+if(navigator.mediaDevices?.getDisplayMedia&&!/Android|iPhone|iPad/.test(navigator.userAgent))$('tab').hidden=false;
+$('tab').onclick=()=>listen($('tab'),()=>navigator.mediaDevices.getDisplayMedia({video:true,audio:true,systemAudio:'include'}));
 $('file').onchange=async ev=>{
   const f=ev.target.files[0];if(!f)return;
   if(stream)stop();
