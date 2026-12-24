@@ -626,7 +626,6 @@ function ensureSynth() {
     masterOut = synthCtx.createGain();
     masterOut.gain.value = 0.75;
 
-    // ステレオ・コンボリューションリバーブを生成（アコースティックギターの自然なホール残響）
     const rate = synthCtx.sampleRate;
     const length = Math.floor(rate * 2.4);
     const impulse = synthCtx.createBuffer(2, length, rate);
@@ -634,7 +633,6 @@ function ensureSynth() {
       const data = impulse.getChannelData(ch);
       for (let i = 0; i < length; i++) {
         const t = i / rate;
-        // 初期反射＋滑らかな指数減衰テール
         const env = Math.exp(-t * 2.6) * (1 - Math.exp(-t * 140));
         data[i] = (Math.random() * 2 - 1) * env;
       }
@@ -649,7 +647,6 @@ function ensureSynth() {
     const dryGain = synthCtx.createGain();
     dryGain.gain.value = 0.85;
 
-    // 温かみのあるローパスフィルタ
     const warmthFilter = synthCtx.createBiquadFilter();
     warmthFilter.type = 'lowpass';
     warmthFilter.frequency.value = 3800;
@@ -664,7 +661,7 @@ function ensureSynth() {
   }
 }
 
-// 押さえ方（フレット配列）から6弦→1弦へとストラムして豊かな残響で鳴らす
+// 押さえ方（フレット配列）＋カポ位置を加算して6弦→1弦へとストラム発音
 function playChordSound(chordObj, targetEl = null) {
   if (!chordObj) return;
   ensureSynth();
@@ -679,20 +676,20 @@ function playChordSound(chordObj, targetEl = null) {
   const frets = (shapeStr.includes('-') ? shapeStr.split('-') : [...shapeStr])
     .map(x => x === 'x' ? -1 : parseInt(x, 10));
 
+  const currentCapo = capo();
   const now = synthCtx.currentTime;
   let strumIndex = 0;
 
   frets.forEach((fret, stringIdx) => {
     if (fret < 0) return;
 
-    const midi = STRING_OPEN_MIDI[stringIdx] + fret;
+    // カポ装着フレット分を加算して実音（原曲キー）のピッチを鳴らす
+    const midi = STRING_OPEN_MIDI[stringIdx] + fret + currentCapo;
     const freq = 440 * Math.pow(2, (midi - 69) / 12);
-    // 6弦から1弦へ向かって32msずつずらしてストローク感を再現
     const startTime = now + strumIndex * 0.032;
     const duration = 2.6;
     strumIndex++;
 
-    // 弦の豊かな倍音構成（基音三角波 ＋ 2倍音・3倍音サイン波 ＋ ボディ共鳴）
     const osc1 = synthCtx.createOscillator();
     const osc2 = synthCtx.createOscillator();
     const osc3 = synthCtx.createOscillator();
@@ -701,7 +698,6 @@ function playChordSound(chordObj, targetEl = null) {
     osc2.type = 'sine';
     osc3.type = 'sine';
 
-    // わずかなデチューンでアコースティック弦の揺らぎを付加
     osc1.frequency.setValueAtTime(freq, startTime);
     osc2.frequency.setValueAtTime(freq * 2.001, startTime);
     osc3.frequency.setValueAtTime(freq * 2.998, startTime);
@@ -710,19 +706,16 @@ function playChordSound(chordObj, targetEl = null) {
     const g2 = synthCtx.createGain();
     const g3 = synthCtx.createGain();
 
-    // 低音弦ほど太く長く響かせる
     const bassBoost = stringIdx < 2 ? 1.18 : 0.92;
     g1.gain.value = 0.24 * bassBoost;
     g2.gain.value = 0.09 * bassBoost;
     g3.gain.value = 0.035;
 
-    // ピックが弦を弾く瞬間の明るさから徐々に丸くなるフィルタエンベロープ
     const stringFilter = synthCtx.createBiquadFilter();
     stringFilter.type = 'lowpass';
     stringFilter.frequency.setValueAtTime(freq * 7.5, startTime);
     stringFilter.frequency.exponentialRampToValueAtTime(Math.max(320, freq * 1.8), startTime + 1.4);
 
-    // 弦の自然なアタック＆ロングサステインエンベロープ
     const envGain = synthCtx.createGain();
     envGain.gain.setValueAtTime(0.0001, startTime);
     envGain.gain.linearRampToValueAtTime(1.0, startTime + 0.014);
@@ -948,7 +941,6 @@ function updateActiveHUD(chordObj, nextObj, progressRatio = 0) {
   }
 }
 
-// HUDのコード表示・指板図タップで試聴
 $('now-box').onclick = () => playChordSound(currentHudChord, $('now-box'));
 $('active-diagram').onclick = () => playChordSound(currentHudChord, $('active-diagram'));
 $('next-row').onclick = (e) => {
@@ -978,7 +970,6 @@ function render() {
       render();
     };
     cell.onclick = () => {
-      // タップしたコードの音を響かせる
       playChordSound(m, cell);
       if (player.src) {
         player.currentTime = m.start;
@@ -989,7 +980,6 @@ function render() {
     return cell;
   }));
 
-  // 登場コード一覧（タップでコード音を響かせる）
   const uniqueMap = new Map();
   for (const m of merged) {
     if (!uniqueMap.has(m.label)) {
