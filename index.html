@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>コード拾い</title>
+<meta name="claude:search" content="流れている音楽や音声ファイルからギターのコード進行を推定するアプリ。キーやカポ位置を変えて、弾きやすいコード譜にできる。">
+<style>
+:root{--bg:#faf7f2;--fg:#222;--card:#fff;--line:#ddd4c6;--ac:#c2571a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17140f;--fg:#eee8dd;--card:#231f18;--line:#423b2f;--ac:#f08a45;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17140f;--fg:#eee8dd;--card:#231f18;--line:#423b2f;--ac:#f08a45;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+button,.file{font:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);cursor:pointer}
+#mic{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#now{font-size:64px;font-weight:800;text-align:center;color:var(--ac)}
+#sheet{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#sheet button{font-size:20px;font-weight:700;padding:14px 2px}
+small,#msg{opacity:.75}
+#shapes{font-family:monospace;line-height:1.8;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+<h1>🎸 コード拾い</h1>
+<div class="row"><button id="mic">🎤 聴き取り開始</button><label class="file">📁 音声ファイル<input id="file" type="file" accept="audio/*" hidden></label></div>
+<div id="msg">曲を流して開始してください。</div>
+<div id="now">–</div>
+<div class="row"><button id="down">キー −</button><button id="up">キー ＋</button><button id="easy">✨ かんたん化</button></div>
+<div class="row"><b id="key"></b></div>
+<label><input type="checkbox" id="simple" checked> 7thを省いてシンプルに</label>
+<div class="row"><button id="copy">コピー</button><button id="undo">1つ戻す</button><button id="clear">全消去</button></div>
+<div id="sheet"></div>
+<p><small>コードをタップすると削除できます。自動推定なので間違うこともあります。</small></p>
+<div id="shapes"></div>
+</main>
+<script>
+const N=['C','C#','D','E♭','E','F','F#','G','A♭','A','B♭','B'];
+const T={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],m7:[0,3,7,10]};
+const OPEN={C:'x32010',A:'x02220',G:'320003',E:'022100',D:'xx0232',Am:'x02210',Em:'022000',Dm:'xx0231',A7:'x02020',E7:'020100',D7:'xx0212',G7:'320001',C7:'x32310',B7:'x21202',Am7:'x02010',Em7:'020000',Dm7:'xx0211'};
+const $=id=>document.getElementById(id);
+let chords=[],shift=0,last='',count=0,stream=null,ctx,timer;
+
+function detect(buf,rate){
+  const n=buf.length;let e=0;for(const x of buf)e+=x*x;
+  if(Math.sqrt(e/n)<0.005)return null;
+  const w=new Float32Array(n);
+  for(let i=0;i<n;i++)w[i]=buf[i]*(0.5-0.5*Math.cos(2*Math.PI*i/n));
+  const ch=Array(12).fill(0);
+  for(let m=40;m<84;m++){
+    const c=2*Math.cos(2*Math.PI*440*2**((m-69)/12)/rate);
+    let a=0,b=0;for(let i=0;i<n;i++){const s=w[i]+c*a-b;b=a;a=s}
+    ch[m%12]+=Math.sqrt(Math.max(0,a*a+b*b-c*a*b))*(m<52?1.3:1);
+  }
+  const norm=Math.hypot(...ch)||1;let best,top=0;
+  for(let r=0;r<12;r++)for(const q in T){
+    const t=T[q];
+    let s=t.reduce((v,i)=>v+ch[(r+i)%12],0)/norm/Math.sqrt(t.length);
+    if(t.length>3)s*=0.96;
+    if(s>top){top=s;best={r,q}}
+  }
+  return top>0.6?best:null;
+}
+const quality=q=>$('simple').checked?q.replace('7',''):q;
+const name=(c,s=shift)=>N[(c.r+s+120)%12]+quality(c.q);
+function shape(c){
+  const k=name(c);if(OPEN[k])return OPEN[k];
+  const r=(c.r+shift+120)%12,q=quality(c.q);
+  const e=(r+8)%12,a=(r+3)%12,six=e<=a&&e>0||a===0;
+  const f=six?e:a;
+  const rel=six?{'':[0,2,2,1,0,0],m:[0,2,2,0,0,0],'7':[0,2,0,1,0,0],m7:[0,2,0,0,0,0]}[q]
+    :{'':['x',0,2,2,2,0],m:['x',0,2,2,1,0],'7':['x',0,2,0,2,0],m7:['x',0,2,0,1,0]}[q];
+  return rel.map(x=>x==='x'?'x':x+f).join(rel.some(x=>x+f>9)?'-':'');
+}
+function merged(){return chords.filter((c,i)=>!i||name(c)!==name(chords[i-1]))}
+function capo(){return (12-shift%12)%12}
+function render(){
+  $('key').textContent=`キー ${shift>0?'+':''}${shift}　／　原曲に合わせるならカポ ${capo()}`;
+  $('sheet').replaceChildren(...merged().map(c=>{
+    const b=document.createElement('button');b.textContent=name(c);
+    b.onclick=()=>{let i=chords.indexOf(c),k=name(c),j=i;while(chords[j]&&name(chords[j])===k)j++;chords.splice(i,j-i);render()};
+    return b;
+  }));
+  const u=new Map(merged().map(c=>[name(c),shape(c)]));
+  $('shapes').textContent='';
+  if(u.size){$('shapes').append('押さえ方（左が6弦／x=弾かない）');for(const[k,v]of u){const d=document.createElement('div');d.textContent=k.padEnd(5,' ')+v;$('shapes').append(d)}}
+}
+function add(c){
+  if(!c)return;
+  const k=c.r+c.q;count=k===last?count+1:1;last=k;
+  if(count===2){chords.push(c);$('now').textContent=name(c);render()}
+}
+function stop(){clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());ctx?.close();stream=ctx=null;$('mic').textContent='🎤 聴き取り開始';$('msg').textContent='停止しました。'}
+$('mic').onclick=async()=>{
+  if(stream)return stop();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    ctx=new AudioContext();await ctx.resume();
+    const an=ctx.createAnalyser();an.fftSize=16384;ctx.createMediaStreamSource(stream).connect(an);
+    const buf=new Float32Array(an.fftSize);last='';
+    timer=setInterval(()=>{an.getFloatTimeDomainData(buf);add(detect(buf,ctx.sampleRate))},400);
+    $('mic').textContent='■ 停止';$('msg').textContent='🔴 聴き取り中…';
+  }catch(e){stream=null;$('msg').textContent='ここではマイクを使えません。ブラウザ（Chromeなど）で開いてマイクを許可するか、音声ファイルを選んでください。'}
+};
+$('file').onchange=async ev=>{
+  const f=ev.target.files[0];if(!f)return;
+  if(stream)stop();
+  $('msg').textContent='解析中…';
+  try{
+    const ac=new AudioContext();const a=await ac.decodeAudioData(await f.arrayBuffer());ac.close();
+    const d=a.getChannelData(0),size=16384,step=Math.round(a.sampleRate*0.4);
+    chords=[];last='';
+    for(let i=0,k=0;i+size<=d.length;i+=step,k++){
+      add(detect(d.subarray(i,i+size),a.sampleRate));
+      if(k%10===0){$('msg').textContent=`解析中… ${Math.round(i/d.length*100)}%`;await new Promise(r=>setTimeout(r))}
+    }
+    $('msg').textContent='解析が終わりました。';render();
+  }catch(e){$('msg').textContent='このファイルは読み込めませんでした。'}
+  ev.target.value='';
+};
+$('up').onclick=()=>{shift=shift>=6?-5:shift+1;render()};
+$('down').onclick=()=>{shift=shift<=-5?6:shift-1;render()};
+$('easy').onclick=()=>{
+  if(!chords.length){$('msg').textContent='先にコードを拾ってください。';return}
+  let best=0,low=Infinity;
+  for(let c=0;c<8;c++){
+    const s=c>6?12-c:-c;
+    const cost=chords.reduce((v,x)=>v+(OPEN[name(x,s)]?0:1),c*0.01);
+    if(cost<low){low=cost;best=s}
+  }
+  shift=best;render();$('msg').textContent=`カポ ${capo()} が一番かんたんです。`;
+};
+$('simple').onchange=render;
+$('undo').onclick=()=>{chords.pop();render()};
+$('clear').onclick=()=>{chords=[];last='';$('now').textContent='–';render()};
+$('copy').onclick=async()=>{
+  const t=`カポ${capo()}\n`+merged().map((c,i)=>name(c)+(i%4===3?'\n':' | ')).join('');
+  try{await navigator.clipboard.writeText(t);$('msg').textContent='コピーしました。'}catch(e){$('msg').textContent='コピーできませんでした。'}
+};
+render();
+</script>
+</body>
+</html>
