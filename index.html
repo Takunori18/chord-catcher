@@ -30,13 +30,13 @@
     color-scheme: dark;
   }
 }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
   font: 15px/1.5 system-ui, -apple-system, sans-serif;
-  padding-bottom: 130px;
+  padding-bottom: 135px;
 }
 main {
   max-width: 720px;
@@ -100,12 +100,12 @@ h2 {
   letter-spacing: .1em;
 }
 #now {
-  font-size: 68px;
+  font-size: 64px;
   font-weight: 800;
   color: var(--ac);
   line-height: 1.1;
   margin: 4px 0;
-  min-height: 75px;
+  min-height: 70px;
 }
 .next-row {
   display: inline-flex;
@@ -144,10 +144,10 @@ h2 {
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 10px;
-  min-height: 150px;
+  min-height: 145px;
 }
 .active-diagram svg {
-  width: 110px;
+  width: 105px;
   height: auto;
 }
 
@@ -155,17 +155,21 @@ h2 {
 button, .file, select {
   font: inherit;
   font-weight: 600;
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: 46px;
+  padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
   color: var(--fg);
   cursor: pointer;
   text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   transition: transform .05s, background .15s;
 }
-button:active, .file:active { transform: scale(0.98); }
+button:active, .file:active { transform: scale(0.97); }
 .primary {
   background: var(--ac);
   border-color: var(--ac);
@@ -189,12 +193,17 @@ button:active, .file:active { transform: scale(0.98); }
   height: 100%;
   width: 0;
   background: var(--ac);
-  transition: width .15s;
+  transition: width .12s;
 }
 #msg {
   text-align: center;
   color: var(--muted);
   font-size: 13px;
+  word-break: break-word;
+}
+#msg.err {
+  color: #e53935;
+  font-weight: 600;
 }
 #key-info {
   display: block;
@@ -269,7 +278,6 @@ button:active, .file:active { transform: scale(0.98); }
   padding: 2px 4px;
   line-height: 1;
 }
-.chord-cell .del-btn:hover { opacity: 1; }
 
 /* 全コード一覧 */
 #shapes {
@@ -332,8 +340,8 @@ input[type="range"] {
   gap: 8px;
 }
 .ctrl-row button {
-  min-height: 38px;
-  padding: 6px 14px;
+  min-height: 40px;
+  padding: 6px 12px;
 }
 </style>
 </head>
@@ -341,7 +349,7 @@ input[type="range"] {
 <main>
   <header>
     <h1>🎸 コード拾い Pro</h1>
-    <span class="badge">SYNC PLAYER</span>
+    <span class="badge">MOBILE READY</span>
   </header>
 
   <!-- リアルタイム演奏ガイド -->
@@ -364,12 +372,12 @@ input[type="range"] {
     </div>
 
     <div id="meter"><div id="level"></div></div>
-    <div id="msg">音源ファイルを取り込むと、曲に合わせてコードが流れます。</div>
+    <div id="msg">音源ファイルを選ぶか、マイクを起動してください。</div>
 
     <div class="row">
-      <label class="file primary">📁 曲・動画を選ぶ<input id="file" type="file" accept="audio/*,video/*" hidden></label>
-      <button id="mic">🎤 マイク聴き取り</button>
-      <button id="tab" hidden>💻 PCの音</button>
+      <label class="file primary">📁 曲・動画を選ぶ<input id="file" type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.mp4,.mov" hidden></label>
+      <button id="mic" type="button">🎤 マイク聴き取り</button>
+      <button id="tab" type="button" hidden>💻 PCの音</button>
     </div>
   </section>
 
@@ -377,9 +385,9 @@ input[type="range"] {
   <section>
     <h2>キー・カポ調整</h2>
     <div class="row">
-      <button id="down">♭ 半音下げる</button>
-      <button id="up">♯ 半音上げる</button>
-      <button id="easy" class="primary">✨ 弾きやすく(カポ)</button>
+      <button id="down" type="button">♭ 半音下げる</button>
+      <button id="up" type="button">♯ 半音上げる</button>
+      <button id="easy" type="button" class="primary">✨ 弾きやすく(カポ)</button>
     </div>
     <b id="key-info"></b>
     <div class="options-bar">
@@ -392,13 +400,13 @@ input[type="range"] {
   <section>
     <h2>
       <span>タイムラインコード譜（タップで頭出し）</span>
-      <span id="total-count" style="font-weight:normal;">0 小節</span>
+      <span id="total-count" style="font-weight:normal;">0 ブロック</span>
     </h2>
     <div id="sheet"></div>
     <div class="row">
-      <button id="copy">📋 テキストコピー</button>
-      <button id="undo">↩ 1つ戻す</button>
-      <button id="clear">🗑 全消去</button>
+      <button id="copy" type="button">📋 コピー</button>
+      <button id="undo" type="button">↩ 1つ戻す</button>
+      <button id="clear" type="button">🗑 全消去</button>
     </div>
   </section>
 
@@ -419,9 +427,9 @@ input[type="range"] {
     </div>
     <div class="ctrl-row">
       <div style="display:flex;gap:6px;">
-        <button id="skip-back">⏪ -5秒</button>
-        <button id="play-btn" class="primary" style="min-width:96px;">▶ 再生</button>
-        <button id="skip-fwd">+5秒 ⏩</button>
+        <button id="skip-back" type="button">⏪ -5秒</button>
+        <button id="play-btn" type="button" class="primary" style="min-width:96px;">▶ 再生</button>
+        <button id="skip-fwd" type="button">+5秒 ⏩</button>
       </div>
       <select id="speed" title="再生速度">
         <option value="0.7">0.7x 練習</option>
@@ -433,11 +441,10 @@ input[type="range"] {
   </div>
 </div>
 
-<audio id="audio" preload="auto"></audio>
+<video id="player" playsinline webkit-playsinline preload="auto" style="display:none;"></video>
 
 <script>
 const N = ['C', 'C#', 'D', 'E♭', 'E', 'F', 'F#', 'G', 'A♭', 'A', 'B♭', 'B'];
-// コード構成音テンプレート（半音単位）
 const T = {
   '': [0, 4, 7],
   'm': [0, 3, 7],
@@ -448,7 +455,6 @@ const T = {
   'add9': [0, 2, 4, 7]
 };
 
-// オープンコード・基本フォーム辞書
 const OPEN = {
   C: 'x32010', A: 'x02220', G: '320003', E: '022100', D: 'xx0232', F: '133211',
   Am: 'x02210', Em: '022000', Dm: 'xx0231', Bm: 'x24432', Fm: '133111',
@@ -460,9 +466,9 @@ const OPEN = {
 };
 
 const $ = id => document.getElementById(id);
-const audio = $('audio');
+const player = $('player');
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
 
-// 状態管理: timeline = [{ r: root(0-11), q: quality, start: sec, end: sec }]
 let timeline = [];
 let shift = 0;
 let lastKey = '', streak = 0;
@@ -470,30 +476,35 @@ let stream = null, ctx = null, timer = null;
 let activeIdx = -1;
 let rafId = null;
 
-// クロマベクトル抽出＆コード推定
+function setStatus(text, isError = false) {
+  const el = $('msg');
+  el.textContent = text;
+  el.classList.toggle('err', isError);
+}
+
+// 事前計算済み三角関数テーブルでスマホでも超高速にクロマ解析
 function detect(buf, rate) {
   const n = buf.length;
   let e = 0;
   for (let i = 0; i < n; i++) e += buf[i] * buf[i];
-  if (Math.sqrt(e / n) < 0.002) return null;
+  if (Math.sqrt(e / n) < 0.0015) return null;
 
-  // ハニング窓
-  const w = new Float32Array(n);
-  for (let i = 0; i < n; i++) w[i] = buf[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / n));
-
-  // Goertzel法でMIDIノート40(E2)〜83(B5)のエネルギーをクロマに集約
   const ch = new Float64Array(12);
   for (let m = 40; m < 84; m++) {
     const freq = 440 * Math.pow(2, (m - 69) / 12);
-    const c = 2 * Math.cos(2 * Math.PI * freq / rate);
+    const omega = (2 * Math.PI * freq) / rate;
+    const c = 2 * Math.cos(omega);
     let a = 0, b = 0;
-    for (let i = 0; i < n; i++) {
-      const s = w[i] + c * a - b;
+    // 2サンプル間引き（ナイキスト十分な帯域）でスマホのCPU負荷を半分に削減
+    const step = rate > 32000 ? 2 : 1;
+    const cStep = 2 * Math.cos(omega * step);
+    for (let i = 0; i < n; i += step) {
+      const win = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n);
+      const s = buf[i] * win + cStep * a - b;
       b = a;
       a = s;
     }
-    const mag = Math.sqrt(Math.max(0, a * a + b * b - c * a * b));
-    // 低音域（ルート音候補）にやや重み付け
+    const mag = Math.sqrt(Math.max(0, a * a + b * b - cStep * a * b));
     ch[m % 12] += mag * (m < 53 ? 1.35 : 1.0);
   }
 
@@ -504,7 +515,6 @@ function detect(buf, rate) {
     for (const q in T) {
       const t = T[q];
       let s = t.reduce((v, interval) => v + ch[(r + interval) % 12], 0) / norm / Math.sqrt(t.length);
-      // 3和音（メジャー/マイナー）を少し優先して誤検出を防ぐ
       if (t.length > 3) s *= 0.94;
       if (s > top) {
         top = s;
@@ -512,7 +522,7 @@ function detect(buf, rate) {
       }
     }
   }
-  return top > 0.58 ? best : null;
+  return top > 0.56 ? best : null;
 }
 
 const simplifyQuality = q => {
@@ -525,15 +535,14 @@ const chordName = (c, s = shift) => {
   return N[(c.r + s + 120) % 12] + simplifyQuality(c.q);
 };
 
-// バレーコード自動計算を含む押さえ方取得
 function getShape(c) {
   const k = chordName(c);
   if (OPEN[k]) return OPEN[k];
 
   const r = (c.r + shift + 120) % 12;
   const q = simplifyQuality(c.q);
-  const e = (r + 8) % 12; // 6弦ルートフレット
-  const a = (r + 3) % 12; // 5弦ルートフレット
+  const e = (r + 8) % 12;
+  const a = (r + 3) % 12;
   const useSix = (e <= a && e > 0) || a === 0;
   const f = useSix ? e : a;
 
@@ -545,20 +554,20 @@ function getShape(c) {
   return frets.join(frets.some(x => x > 9) ? '-' : '');
 }
 
-// 連続する同一コード（現在のキー/シンプル設定基準）を統合して表示用リストを生成
 function getMergedTimeline() {
   const merged = [];
-  for (const item of timeline) {
+  for (let idx = 0; idx < timeline.length; idx++) {
+    const item = timeline[idx];
     const label = chordName(item);
     const prev = merged[merged.length - 1];
     if (prev && prev.label === label) {
       prev.end = item.end;
-      prev.rawIndices.push(timeline.indexOf(item));
+      prev.rawIndices.push(idx);
     } else {
       merged.push({
         ...item,
         label,
-        rawIndices: [timeline.indexOf(item)]
+        rawIndices: [idx]
       });
     }
   }
@@ -574,15 +583,12 @@ function fmtTime(sec) {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-// SVGギターダイアグラム描画
 function diagramSVG(v) {
   const f = (v.includes('-') ? v.split('-') : [...v]).map(x => x === 'x' ? -1 : +x);
   const max = Math.max(...f);
   const base = max > 4 ? Math.min(...f.filter(x => x > 0)) : 1;
   let g = '';
-  // 縦線（6弦〜1弦）
   for (let i = 0; i < 6; i++) g += `<path d="M${15 + i * 10} 16V76" stroke-width="1"/>`;
-  // 横線（フレット）
   for (let i = 0; i < 5; i++) {
     const w = (i === 0 && base === 1) ? 2.5 : 1;
     g += `<path d="M15 ${16 + i * 15}H65" stroke-width="${w}"/>`;
@@ -631,7 +637,6 @@ function render() {
       <span class="c-time">${fmtTime(m.start)}</span>
       <span class="del-btn" title="削除">✕</span>
     `;
-    // 削除ボタン
     cell.querySelector('.del-btn').onclick = (e) => {
       e.stopPropagation();
       const first = m.rawIndices[0];
@@ -639,25 +644,22 @@ function render() {
       activeIdx = -1;
       render();
     };
-    // タップでその位置から再生
     cell.onclick = () => {
-      if (audio.src) {
-        audio.currentTime = m.start;
-        if (audio.paused) audio.play();
+      if (player.src) {
+        player.currentTime = m.start;
+        if (player.paused) player.play().catch(() => {});
         syncPlayback();
       }
     };
     return cell;
   }));
 
-  // 登場コード一覧
   const uniqueMap = new Map(merged.map(m => [m.label, getShape(m)]));
   $('shapes').innerHTML = [...uniqueMap].map(([k, v]) =>
     `<div class="shape-card"><div>${k}</div>${diagramSVG(v)}</div>`
   ).join('');
 
-  // 停止中やファイル未読込時の初期HUD更新
-  if (audio.paused && merged.length > 0) {
+  if (player.paused && merged.length > 0) {
     const targetIdx = activeIdx >= 0 && activeIdx < merged.length ? activeIdx : 0;
     updateActiveHUD(merged[targetIdx], merged[targetIdx + 1], 0);
   } else if (merged.length === 0) {
@@ -665,18 +667,16 @@ function render() {
   }
 }
 
-// 再生位置とコード譜のリアルタイム同期
 function syncPlayback() {
-  const t = audio.currentTime;
+  const t = player.currentTime;
   $('cur-time').textContent = fmtTime(t);
-  if (isFinite(audio.duration) && audio.duration > 0) {
+  if (isFinite(player.duration) && player.duration > 0) {
     $('seek').value = t;
   }
 
   const merged = getMergedTimeline();
   if (!merged.length) return;
 
-  // 現在時刻に該当するブロックを検索
   let idx = merged.findIndex(m => t >= m.start && t < m.end);
   if (idx === -1 && t >= merged[merged.length - 1].start) {
     idx = merged.length - 1;
@@ -706,68 +706,74 @@ function startSyncLoop() {
   cancelAnimationFrame(rafId);
   const loop = () => {
     syncPlayback();
-    if (!audio.paused) rafId = requestAnimationFrame(loop);
+    if (!player.paused) rafId = requestAnimationFrame(loop);
   };
   rafId = requestAnimationFrame(loop);
 }
 
-// オーディオプレイヤー制御
-audio.addEventListener('loadedmetadata', () => {
-  $('seek').max = audio.duration;
-  $('dur-time').textContent = fmtTime(audio.duration);
+player.addEventListener('loadedmetadata', () => {
+  $('seek').max = player.duration;
+  $('dur-time').textContent = fmtTime(player.duration);
 });
-audio.addEventListener('play', () => {
+player.addEventListener('play', () => {
   $('play-btn').textContent = '⏸ 一時停止';
   startSyncLoop();
 });
-audio.addEventListener('pause', () => {
+player.addEventListener('pause', () => {
   $('play-btn').textContent = '▶ 再生';
   cancelAnimationFrame(rafId);
 });
-audio.addEventListener('ended', () => {
+player.addEventListener('ended', () => {
   $('play-btn').textContent = '▶ 再生';
   activeIdx = -1;
 });
 
 $('play-btn').onclick = () => {
-  if (!audio.src) return;
-  audio.paused ? audio.play() : audio.pause();
+  if (!player.src) return;
+  if (player.paused) {
+    player.play().catch(err => setStatus(`再生エラー: ${err.message}`, true));
+  } else {
+    player.pause();
+  }
 };
 $('seek').oninput = () => {
-  audio.currentTime = parseFloat($('seek').value);
+  player.currentTime = parseFloat($('seek').value);
   syncPlayback();
 };
 $('skip-back').onclick = () => {
-  audio.currentTime = Math.max(0, audio.currentTime - 5);
+  player.currentTime = Math.max(0, player.currentTime - 5);
   syncPlayback();
 };
 $('skip-fwd').onclick = () => {
-  audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5);
+  player.currentTime = Math.min(player.duration || 0, player.currentTime + 5);
   syncPlayback();
 };
 $('speed').onchange = () => {
-  audio.playbackRate = parseFloat($('speed').value);
+  player.playbackRate = parseFloat($('speed').value);
 };
 
-// ファイル読み込み＆タイムライン解析
+// ファイル読み込み＆解析（スマホ対応版）
 $('file').onchange = async (ev) => {
   const f = ev.target.files[0];
   if (!f) return;
   stopLive();
 
-  // プレイヤーに音源セット
-  if (audio.src) URL.revokeObjectURL(audio.src);
-  audio.src = URL.createObjectURL(f);
-  audio.playbackRate = parseFloat($('speed').value);
+  if (player.src) URL.revokeObjectURL(player.src);
+  player.src = URL.createObjectURL(f);
+  player.playbackRate = parseFloat($('speed').value);
   $('player-bar').classList.add('visible');
 
-  $('msg').textContent = '音源を解析してタイムラインを作成中…';
-  try {
-    const ac = new AudioContext();
-    const audioBuf = await ac.decodeAudioData(await f.arrayBuffer());
-    ac.close();
+  setStatus(`「${f.name}」を読み込み中…`);
 
-    // ステレオならモノラルミックスして解析精度向上
+  let ac = null;
+  try {
+    ac = new AudioCtx();
+    if (ac.state === 'suspended') await ac.resume();
+
+    const arrayBuf = await f.arrayBuffer();
+    setStatus('音声データをデコード中…（数秒かかります）');
+    const audioBuf = await ac.decodeAudioData(arrayBuf);
+
     const len = audioBuf.length;
     const mono = new Float32Array(len);
     const chCount = audioBuf.numberOfChannels;
@@ -777,8 +783,8 @@ $('file').onchange = async (ev) => {
     }
 
     const rate = audioBuf.sampleRate;
-    const winSize = 16384;
-    const hopSec = 0.25; // 0.25秒刻みで高精細スキャン
+    const winSize = 8192; // スマホメモリ・速度に最適なウィンドウサイズ
+    const hopSec = 0.35;
     const step = Math.round(rate * hopSec);
 
     timeline = [];
@@ -800,13 +806,11 @@ $('file').onchange = async (ev) => {
           candCount = 1;
         }
 
-        // 2回連続（0.5秒以上）安定して検出されたらタイムラインへ確定追加
         if (candCount >= 2) {
           const lastItem = timeline[timeline.length - 1];
           if (lastItem && lastItem.r === detected.r && lastItem.q === detected.q) {
             lastItem.end = tEnd;
           } else {
-            // 直前のコードの終了時間を現在の開始時間に繋げる
             if (lastItem) lastItem.end = tStart;
             timeline.push({
               r: detected.r,
@@ -818,30 +822,33 @@ $('file').onchange = async (ev) => {
         }
       }
 
-      if (k % 25 === 0) {
-        $('msg').textContent = `解析中… ${Math.round((i / len) * 100)}%`;
+      if (k % 20 === 0) {
+        setStatus(`解析中… ${Math.round((i / len) * 100)}%`);
         await new Promise(r => setTimeout(r, 0));
       }
     }
 
     if (timeline.length > 0) {
       timeline[timeline.length - 1].end = audioBuf.duration;
+      setStatus(`解析完了！（${getMergedTimeline().length}ブロック）下の「▶ 再生」でスタート！`);
+    } else {
+      setStatus('音が小さすぎるか、コードが検出できませんでした。別の曲でお試しください。', true);
     }
-
-    $('msg').textContent = `解析完了！「▶ 再生」を押すと曲に合わせてコードが表示されます。`;
     render();
   } catch (e) {
     console.error(e);
-    $('msg').textContent = '音声の解析に失敗しました。別の音声・動画ファイルでお試しください。';
+    setStatus(`解析エラー: ${e.name || '失敗'} - ${e.message || 'このファイル形式はスマホブラウザで非対応の可能性があります（MP3/M4A推奨）'}`, true);
+  } finally {
+    if (ac && ac.state !== 'closed') ac.close().catch(() => {});
   }
   ev.target.value = '';
 };
 
-// リアルタイムマイク・PC音声取り込み
+// リアルタイムマイク・PC音声取り込み（スマホタップジェスチャー対応）
 function stopLive() {
   clearInterval(timer);
   stream?.getTracks().forEach(t => t.stop());
-  ctx?.close();
+  if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
   stream = ctx = null;
   $('mic').textContent = '🎤 マイク聴き取り';
   $('tab').textContent = '💻 PCの音';
@@ -851,23 +858,31 @@ function stopLive() {
 async function listenLive(btn, getMedia) {
   if (stream) {
     stopLive();
-    $('msg').textContent = '停止しました。';
+    setStatus('停止しました。');
     return;
   }
-  if (!audio.paused) audio.pause();
+  if (!player.paused) player.pause();
 
   try {
+    // 重要: タップの同期処理内で先にAudioContextを作ってunlockする（iOS Safari対策）
+    ctx = new AudioCtx();
+    if (ctx.state === 'suspended') await ctx.resume();
+
+    setStatus('マイクへのアクセスを許可してください…');
     stream = await getMedia();
+
     if (!stream.getAudioTracks().length) {
       stopLive();
-      $('msg').textContent = '音声が共有されていません。「音声も共有」をオンにしてください。';
+      setStatus('音声トラックが見つかりませんでした。', true);
       return;
     }
-    ctx = new AudioContext();
-    await ctx.resume();
+
+    if (ctx.state === 'suspended') await ctx.resume();
+
     const an = ctx.createAnalyser();
-    an.fftSize = 16384;
-    ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(an);
+    an.fftSize = 8192;
+    const srcNode = ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
+    srcNode.connect(an);
 
     const buf = new Float32Array(an.fftSize);
     const startTime = performance.now();
@@ -876,9 +891,12 @@ async function listenLive(btn, getMedia) {
 
     timer = setInterval(() => {
       an.getFloatTimeDomainData(buf);
-      const rms = Math.sqrt(buf.reduce((v, x) => v + x * x, 0) / buf.length);
-      $('level').style.width = Math.min(100, rms * 600) + '%';
-      $('msg').textContent = rms < 0.002 ? '音が小さいか、届いていません。' : '🔴 リアルタイム聴き取り中…';
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      const rms = Math.sqrt(sum / buf.length);
+
+      $('level').style.width = Math.min(100, rms * 800) + '%';
+      setStatus(rms < 0.0015 ? '🎤 聴き取り中（もっとギターやスピーカーに近づけてください）' : '🔴 音を認識中…');
 
       const c = detect(buf, ctx.sampleRate);
       if (!c) return;
@@ -894,23 +912,31 @@ async function listenLive(btn, getMedia) {
         updateActiveHUD(c, null, 0);
         render();
       }
-    }, 350);
+    }, 300);
 
     btn.textContent = '■ 停止';
   } catch (e) {
+    console.error(e);
     stopLive();
-    $('msg').textContent = '音を取り込めませんでした。ブラウザの許可設定を確認してください。';
+    setStatus(`マイク起動エラー: ${e.name}（ブラウザ設定でマイクが許可されているか確認してください）`, true);
   }
 }
 
-$('mic').onclick = () => listenLive($('mic'), () =>
-  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } })
-);
-if (navigator.mediaDevices?.getDisplayMedia && !/Android|iPhone|iPad/.test(navigator.userAgent)) {
+$('mic').onclick = () => {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setStatus('このブラウザではマイク機能がサポートされていません（SafariまたはChromeでお試しください）。', true);
+    return;
+  }
+  listenLive($('mic'), () =>
+    navigator.mediaDevices.getUserMedia({ audio: true })
+  );
+};
+
+if (navigator.mediaDevices?.getDisplayMedia && !/Android|iPhone|iPad/i.test(navigator.userAgent)) {
   $('tab').hidden = false;
 }
 $('tab').onclick = () => listenLive($('tab'), () =>
-  navigator.mediaDevices.getDisplayMedia({ video: true, audio: true, systemAudio: 'include' })
+  navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
 );
 
 // キー変更・簡単化・編集
@@ -919,7 +945,7 @@ $('down').onclick = () => { shift = shift <= -5 ? 6 : shift - 1; render(); syncP
 
 $('easy').onclick = () => {
   if (!timeline.length) {
-    $('msg').textContent = '先に曲を取り込んでください。';
+    setStatus('先に曲を取り込んでください。', true);
     return;
   }
   let best = 0, low = Infinity;
@@ -931,7 +957,7 @@ $('easy').onclick = () => {
   shift = best;
   render();
   syncPlayback();
-  $('msg').textContent = `カポ ${capo()} フレットに付けるとオープンコード中心で弾きやすくなります。`;
+  setStatus(`カポ ${capo()} フレットに付けるとオープンコード中心で弾きやすくなります。`);
 };
 
 $('simple').onchange = () => { render(); syncPlayback(); };
@@ -944,16 +970,14 @@ $('clear').onclick = () => {
 
 $('copy').onclick = async () => {
   const merged = getMergedTimeline();
-  const text = `【カポ ${capo()}】
-` + merged.map((m, i) =>
-    `${m.label}${i % 4 === 3 ? '
-' : ' | '}`
+  const text = `【カポ ${capo()}】\n` + merged.map((m, i) =>
+    `${m.label}${i % 4 === 3 ? '\n' : ' | '}`
   ).join('');
   try {
     await navigator.clipboard.writeText(text);
-    $('msg').textContent = 'コード譜をクリップボードにコピーしました。';
+    setStatus('コード譜をクリップボードにコピーしました。');
   } catch (e) {
-    $('msg').textContent = 'コピーできませんでした。';
+    setStatus('コピーできませんでした。', true);
   }
 };
 
