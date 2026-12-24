@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chord Picker Pro</title>
+<title>CHORDER</title>
 <style>
 :root {
   --bg: #f6f6f7;
@@ -54,9 +54,9 @@ header {
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
 }
-h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: .06em; }
 .badge {
   font-size: 10px;
   font-weight: 700;
@@ -65,7 +65,7 @@ h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--muted);
-  letter-spacing: .06em;
+  letter-spacing: .08em;
 }
 section {
   background: var(--card);
@@ -391,9 +391,9 @@ input[type="range"] {
         <circle cx="6" cy="18" r="3"/>
         <circle cx="18" cy="16" r="3"/>
       </svg>
-      <h1>コード拾い Pro</h1>
+      <h1>CHORDER</h1>
     </div>
-    <span class="badge">SYNC PLAYER</span>
+    <span class="badge">HARMONY SYNC</span>
   </header>
 
   <!-- リアルタイム演奏ガイド -->
@@ -558,7 +558,7 @@ const AudioCtx = window.AudioContext || window.webkitAudioContext;
 
 let timeline = [];
 let shift = 0;
-let lastKey = '', streak = 0;
+let liveHistory = [];
 let stream = null, ctx = null, timer = null;
 let activeIdx = -1;
 let rafId = null;
@@ -569,8 +569,8 @@ function setStatus(text, isError = false) {
   el.classList.toggle('err', isError);
 }
 
-// 高感度クロマ解析（入力正規化＋低音ルート強調＋緩やかなしきい値）
-function detect(buf, rate) {
+// メロディ分離型クロマ解析：ベース帯域(ルート)と和音帯域を分けて照合
+function detect(buf, rate, prevRoot = -1) {
   const n = buf.length;
   let sumSq = 0;
   let peak = 0;
@@ -581,16 +581,30 @@ function detect(buf, rate) {
     sumSq += v * v;
   }
   const rms = Math.sqrt(sumSq / n);
-  // 静寂判定を大幅に緩和（スマホマイクや小音量録音でも拾う）
-  if (rms < 0.00035 || peak < 0.0015) return null;
+  if (rms < 0.0004 || peak < 0.0018) return null;
 
-  // 音量レベルに左右されないよう入力信号を正規化（AGC効果）
   const gain = 1.0 / (peak || 1);
-
-  const ch = new Float64Array(12);
+  const bassCh = new Float64Array(12);
+  const harmCh = new Float64Array(12);
   const step = rate > 32000 ? 2 : 1;
 
-  for (let m = 36; m < 84; m++) {
+  // 1. ベース帯域（MIDI 36:C2 〜 55:G3）でルート音候補を抽出
+  for (let m = 36; m <= 55; m++) {
+    const freq = 440 * Math.pow(2, (m - 69) / 12);
+    const omega = (2 * Math.PI * freq) / rate;
+    const cStep = 2 * Math.cos(omega * step);
+    let a = 0, b = 0;
+    for (let i = 0; i < n; i += step) {
+      const win = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n);
+      const s = (buf[i] * gain) * win + cStep * a - b;
+      b = a;
+      a = s;
+    }
+    bassCh[m % 12] += Math.sqrt(Math.max(0, a * a + b * b - cStep * a * b));
+  }
+
+  // 2. 和音帯域（MIDI 48:C3 〜 74:D5：高音リードメロディの倍音過多を抑制）
+  for (let m = 48; m <= 74; m++) {
     const freq = 440 * Math.pow(2, (m - 69) / 12);
     const omega = (2 * Math.PI * freq) / rate;
     const cStep = 2 * Math.cos(omega * step);
@@ -602,32 +616,52 @@ function detect(buf, rate) {
       a = s;
     }
     const mag = Math.sqrt(Math.max(0, a * a + b * b - cStep * a * b));
-    // ベース音域（C2〜E3）を強く評価してコードのルート変化を敏感に捉える
-    const weight = m < 52 ? 1.55 : (m < 64 ? 1.15 : 0.85);
-    ch[m % 12] += mag * weight;
+    const rolloff = m > 67 ? 0.55 : 1.0;
+    harmCh[m % 12] += mag * rolloff;
   }
 
-  // クロマの最小値（ノイズフロア）を差し引いてコントラストを強調
-  let minCh = Infinity;
-  for (let i = 0; i < 12; i++) if (ch[i] < minCh) minCh = ch[i];
-  for (let i = 0; i < 12; i++) ch[i] = Math.max(0, ch[i] - minCh * 0.65);
+  // 背景ノイズフロアを除去して和音輪郭を明確化
+  const clean = (arr) => {
+    const sorted = [...arr].sort((x, y) => x - y);
+    const floor = sorted[3] * 0.7;
+    const out = new Float64Array(12);
+    let norm = 0;
+    for (let i = 0; i < 12; i++) {
+      out[i] = Math.max(0, arr[i] - floor);
+      norm += out[i] * out[i];
+    }
+    norm = Math.sqrt(norm) || 1;
+    for (let i = 0; i < 12; i++) out[i] /= norm;
+    return out;
+  };
 
-  const norm = Math.hypot(...ch) || 1;
+  const bNorm = clean(bassCh);
+  const hNorm = clean(harmCh);
+
   let best = null, top = 0;
-
   for (let r = 0; r < 12; r++) {
+    // 5度下・5度上のベース誤認を和音一致度で補正
+    const bassScore = bNorm[r] * 0.75 + bNorm[(r + 7) % 12] * 0.25;
     for (const q in T) {
       const t = T[q];
-      let s = t.reduce((v, interval) => v + ch[(r + interval) % 12], 0) / norm / Math.sqrt(t.length);
-      if (t.length > 3) s *= 0.95;
-      if (s > top) {
-        top = s;
+      let hScore = 0;
+      for (const interval of t) hScore += hNorm[(r + interval) % 12];
+      hScore /= Math.sqrt(t.length);
+
+      // 構成音にルートが含まれているか確認
+      const rootInChord = t.includes(0) ? 1.0 : 0.8;
+      let score = (bassScore * 0.48 + hScore * 0.52) * rootInChord;
+      if (t.length > 3) score *= 0.92;
+      // 直前と同じルートへのごく弱い連続性バイアス（メロディ飛び火防止）
+      if (prevRoot === r) score *= 1.03;
+
+      if (score > top) {
+        top = score;
         best = { r, q };
       }
     }
   }
-  // しきい値を0.46に下げ、打楽器や歌が混ざる音源でもコード変化を見逃さない
-  return top > 0.46 ? best : null;
+  return top > 0.45 ? best : null;
 }
 
 const simplifyQuality = q => {
@@ -862,7 +896,7 @@ $('speed').onchange = () => {
   player.playbackRate = parseFloat($('speed').value);
 };
 
-// ファイル読み込み＆高感度タイムライン解析
+// ファイル読み込み＆ハーモニー平滑化タイムライン解析
 $('file').onchange = async (ev) => {
   const f = ev.target.files[0];
   if (!f) return;
@@ -894,17 +928,18 @@ $('file').onchange = async (ev) => {
 
     const rate = audioBuf.sampleRate;
     const winSize = 8192;
-    const hopSec = 0.25; // 0.25秒刻みで細かいコードチェンジも逃さない
+    const hopSec = 0.25;
     const step = Math.round(rate * hopSec);
 
     timeline = [];
     activeIdx = -1;
 
-    // 1フレーム単位の検出結果を一度すべて取得
     const rawFrames = [];
+    let prevRoot = -1;
     for (let i = 0, k = 0; i + winSize <= len; i += step, k++) {
       const tStart = i / rate;
-      const detected = detect(mono.subarray(i, i + winSize), rate);
+      const detected = detect(mono.subarray(i, i + winSize), rate, prevRoot);
+      if (detected) prevRoot = detected.r;
       rawFrames.push({ tStart, detected });
 
       if (k % 30 === 0) {
@@ -913,33 +948,47 @@ $('file').onchange = async (ev) => {
       }
     }
 
-    // 1フレームだけの瞬間ノイズのみ除去し、2フレーム（0.5秒）以上続くコード変化を敏感に反映
-    for (let i = 0; i < rawFrames.length; i++) {
-      const cur = rawFrames[i].detected;
+    // 5フレーム窓の多数決フィルタでボーカル・リードメロディの瞬間的な飛び火を除去
+    const smoothed = rawFrames.map((frame, i) => {
+      const counts = new Map();
+      for (let j = Math.max(0, i - 2); j <= Math.min(rawFrames.length - 1, i + 2); j++) {
+        const d = rawFrames[j].detected;
+        if (!d) continue;
+        const key = `${d.r}:${d.q}`;
+        const cur = counts.get(key) || { ...d, count: 0 };
+        cur.count += (j === i ? 1.4 : 1.0);
+        counts.set(key, cur);
+      }
+      if (!counts.size) return null;
+      return [...counts.values()].sort((a, b) => b.count - a.count)[0];
+    });
+
+    for (let i = 0; i < smoothed.length; i++) {
+      const cur = smoothed[i];
       if (!cur) continue;
-      const prev = i > 0 ? rawFrames[i - 1].detected : null;
-      const next = i + 1 < rawFrames.length ? rawFrames[i + 1].detected : null;
-
-      const matchesPrev = prev && prev.r === cur.r && prev.q === cur.q;
-      const matchesNext = next && next.r === cur.r && next.q === cur.q;
-
-      if (matchesPrev || matchesNext) {
-        const tStart = rawFrames[i].tStart;
-        const tEnd = tStart + hopSec;
-        const lastItem = timeline[timeline.length - 1];
-        if (lastItem && lastItem.r === cur.r && lastItem.q === cur.q) {
-          lastItem.end = tEnd;
-        } else {
-          if (lastItem) lastItem.end = tStart;
-          timeline.push({
-            r: cur.r,
-            q: cur.q,
-            start: tStart,
-            end: tEnd
-          });
-        }
+      const tStart = rawFrames[i].tStart;
+      const tEnd = tStart + hopSec;
+      const lastItem = timeline[timeline.length - 1];
+      if (lastItem && lastItem.r === cur.r && lastItem.q === cur.q) {
+        lastItem.end = tEnd;
+      } else {
+        if (lastItem) lastItem.end = tStart;
+        timeline.push({ r: cur.r, q: cur.q, start: tStart, end: tEnd });
       }
     }
+
+    // 0.75秒未満の細切れブロックは前後のコードに吸収して進行を安定化
+    const minDur = 0.75;
+    const cleaned = [];
+    for (const seg of timeline) {
+      const dur = seg.end - seg.start;
+      if (dur < minDur && cleaned.length > 0) {
+        cleaned[cleaned.length - 1].end = seg.end;
+      } else {
+        cleaned.push({ ...seg });
+      }
+    }
+    timeline = cleaned;
 
     if (timeline.length > 0) {
       timeline[timeline.length - 1].end = audioBuf.duration;
@@ -957,12 +1006,13 @@ $('file').onchange = async (ev) => {
   ev.target.value = '';
 };
 
-// リアルタイムマイク・PC音声取り込み（高感度版）
+// リアルタイムマイク・PC音声取り込み（メロディ平滑化版）
 function stopLive() {
   clearInterval(timer);
   stream?.getTracks().forEach(t => t.stop());
   if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
   stream = ctx = null;
+  liveHistory = [];
   $('mic-label').textContent = 'マイク聴き取り';
   $('tab-label').textContent = 'PCの音';
   $('level').style.width = '0';
@@ -998,8 +1048,7 @@ async function listenLive(labelEl, getMedia) {
 
     const buf = new Float32Array(an.fftSize);
     const startTime = performance.now();
-    lastKey = '';
-    streak = 0;
+    liveHistory = [];
 
     timer = setInterval(() => {
       an.getFloatTimeDomainData(buf);
@@ -1007,26 +1056,36 @@ async function listenLive(labelEl, getMedia) {
       for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
       const rms = Math.sqrt(sum / buf.length);
 
-      // メーター表示の感度を上げて小さな音でも反応が分かるようにする
       $('level').style.width = Math.min(100, rms * 1800) + '%';
       setStatus(rms < 0.0005 ? '聴き取り中（音を鳴らしてください）' : '聴き取り中…');
 
-      const c = detect(buf, ctx.sampleRate);
+      const prevRoot = timeline.length ? timeline[timeline.length - 1].r : -1;
+      const c = detect(buf, ctx.sampleRate, prevRoot);
       if (!c) return;
-      const k = c.r + c.q;
-      streak = (k === lastKey) ? streak + 1 : 1;
-      lastKey = k;
 
-      // 200ms × 2回 = 0.4秒の安定で即座にコードを切り替え
-      if (streak === 2) {
-        const elapsed = (performance.now() - startTime) / 1000;
-        const lastItem = timeline[timeline.length - 1];
-        if (lastItem) lastItem.end = elapsed;
-        timeline.push({ r: c.r, q: c.q, start: elapsed, end: elapsed + 2 });
-        updateActiveHUD(c, null, 0);
-        render();
+      liveHistory.push(c);
+      if (liveHistory.length > 4) liveHistory.shift();
+
+      // 直近4回のうち3回以上一致したコードのみ確定（メロディの瞬間誤認を防止）
+      const counts = new Map();
+      for (const item of liveHistory) {
+        const key = `${item.r}:${item.q}`;
+        counts.set(key, (counts.get(key) || 0) + 1);
       }
-    }, 200);
+      const [bestKey, bestCount] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+      if (bestCount >= 3) {
+        const [rStr, q] = bestKey.split(':');
+        const r = Number(rStr);
+        const lastItem = timeline[timeline.length - 1];
+        if (!lastItem || lastItem.r !== r || lastItem.q !== q) {
+          const elapsed = (performance.now() - startTime) / 1000;
+          if (lastItem) lastItem.end = elapsed;
+          timeline.push({ r, q, start: elapsed, end: elapsed + 2 });
+          updateActiveHUD({ r, q }, null, 0);
+          render();
+        }
+      }
+    }, 220);
 
     labelEl.textContent = '停止';
   } catch (e) {
@@ -1090,7 +1149,7 @@ $('clear').onclick = () => {
 
 $('copy').onclick = async () => {
   const merged = getMergedTimeline();
-  const text = `【カポ ${capo()}】\n` + merged.map((m, i) =>
+  const text = `CHORDER / カポ ${capo()}\n` + merged.map((m, i) =>
     `${m.label}${i % 4 === 3 ? '\n' : ' | '}`
   ).join('');
   try {
