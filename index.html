@@ -112,12 +112,20 @@ h2 {
 .now-box {
   text-align: center;
   position: relative;
+  cursor: pointer;
+  border-radius: 12px;
+  padding: 6px;
+  transition: transform .08s, background .15s;
 }
+.now-box:active { transform: scale(0.97); }
 .label-tag {
   font-size: 10px;
   font-weight: 700;
   color: var(--muted);
   letter-spacing: .12em;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 #now {
   font-size: 64px;
@@ -137,7 +145,10 @@ h2 {
   padding: 4px 14px;
   border-radius: 99px;
   font-size: 13px;
+  cursor: pointer;
+  transition: transform .08s;
 }
+.next-row:active { transform: scale(0.95); }
 #next {
   font-weight: 700;
   font-size: 17px;
@@ -166,7 +177,10 @@ h2 {
   border-radius: 12px;
   padding: 10px;
   min-height: 146px;
+  cursor: pointer;
+  transition: transform .08s, border-color .15s;
 }
+.active-diagram:active { transform: scale(0.97); }
 .active-diagram svg.fretboard {
   width: 105px;
   height: auto;
@@ -284,8 +298,9 @@ input[type="checkbox"] {
   border: 1px solid var(--line);
   background: var(--sub-card);
   cursor: pointer;
-  transition: background .12s, color .12s, border-color .12s;
+  transition: transform .08s, background .12s, color .12s, border-color .12s;
 }
+.chord-cell:active { transform: scale(0.96); }
 .chord-cell .c-name {
   font-size: 18px;
   font-weight: 800;
@@ -329,12 +344,35 @@ input[type="checkbox"] {
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 8px 4px;
+  cursor: pointer;
+  transition: transform .08s, border-color .15s, background .15s;
+}
+.shape-card:active {
+  transform: scale(0.95);
+  border-color: var(--ac);
+}
+.shape-card-head {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 2px;
 }
 svg.fretboard {
   width: 100%;
   fill: currentColor;
   stroke: currentColor;
   font-size: 9px;
+}
+
+/* 発音フィードバックアニメーション */
+@keyframes strumPulse {
+  0% { box-shadow: 0 0 0 0 var(--ac-soft); }
+  50% { box-shadow: 0 0 0 6px var(--ac-soft); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.ringing {
+  animation: strumPulse 0.65s ease-out;
 }
 
 /* 固定オーディオプレイヤー */
@@ -399,10 +437,13 @@ input[type="range"] {
   <!-- リアルタイム演奏ガイド -->
   <section>
     <div class="hud">
-      <div class="now-box">
-        <div class="label-tag">NOW PLAYING</div>
+      <div class="now-box" id="now-box" title="タップで試聴">
+        <div class="label-tag">
+          <span>NOW PLAYING</span>
+          <svg class="icon" style="width:12px;height:12px;" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </div>
         <div id="now">–</div>
-        <div class="next-row">
+        <div class="next-row" id="next-row" title="タップで次のコードを試聴">
           <span style="font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.08em;">NEXT</span>
           <span id="next">–</span>
         </div>
@@ -410,13 +451,13 @@ input[type="range"] {
           <div id="chord-progress"></div>
         </div>
       </div>
-      <div class="active-diagram" id="active-diagram">
+      <div class="active-diagram" id="active-diagram" title="タップでコード音を鳴らす">
         <span style="font-size:12px;color:var(--muted);">押さえ方ガイド</span>
       </div>
     </div>
 
     <div id="meter"><div id="level"></div></div>
-    <div id="msg">音源ファイルを選ぶか、マイクを起動してください。</div>
+    <div id="msg">音源ファイルを選ぶか、マイクを起動してください。コードをタップすると音が鳴ります。</div>
 
     <div class="row">
       <label class="file primary">
@@ -462,7 +503,7 @@ input[type="range"] {
   <!-- タイムラインコード譜 -->
   <section>
     <h2>
-      <span>タイムラインコード譜（タップで頭出し）</span>
+      <span>タイムラインコード譜（タップで試聴＆頭出し）</span>
       <span id="total-count" style="font-weight:normal;">0 ブロック</span>
     </h2>
     <div id="sheet"></div>
@@ -484,7 +525,7 @@ input[type="range"] {
 
   <!-- 登場コード一覧 -->
   <section>
-    <h2>この曲で使う押さえ方一覧</h2>
+    <h2>この曲で使う押さえ方一覧（タップで試聴）</h2>
     <div id="shapes"></div>
   </section>
 </main>
@@ -546,9 +587,13 @@ const OPEN = {
   Cadd9: 'x32030', Gadd9: '320203', Dadd9: 'x54230', Eadd9: '024100'
 };
 
+// ギター開放弦のMIDIノート番号（6弦E2=40, 5弦A2=45, 4弦D3=50, 3弦G3=55, 2弦B3=59, 1弦E4=64）
+const STRING_OPEN_MIDI = [40, 45, 50, 55, 59, 64];
+
 const SVG_ICONS = {
   play: '<polygon points="5 3 19 12 5 21 5 3"/>',
   pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+  speaker: '<svg style="width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.55;" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
   close: '<svg style="width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
 };
 
@@ -562,6 +607,148 @@ let liveHistory = [];
 let stream = null, ctx = null, timer = null;
 let activeIdx = -1;
 let rafId = null;
+let currentHudChord = null;
+let nextHudChord = null;
+
+// リバーブ（豊かな残響）付きギターシンセエンジン
+let synthCtx = null;
+let reverbNode = null;
+let masterOut = null;
+
+function ensureSynth() {
+  if (!synthCtx) {
+    synthCtx = new AudioCtx();
+  }
+  if (synthCtx.state === 'suspended') {
+    synthCtx.resume().catch(() => {});
+  }
+  if (!masterOut) {
+    masterOut = synthCtx.createGain();
+    masterOut.gain.value = 0.75;
+
+    // ステレオ・コンボリューションリバーブを生成（アコースティックギターの自然なホール残響）
+    const rate = synthCtx.sampleRate;
+    const length = Math.floor(rate * 2.4);
+    const impulse = synthCtx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        const t = i / rate;
+        // 初期反射＋滑らかな指数減衰テール
+        const env = Math.exp(-t * 2.6) * (1 - Math.exp(-t * 140));
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+    }
+
+    reverbNode = synthCtx.createConvolver();
+    reverbNode.buffer = impulse;
+
+    const wetGain = synthCtx.createGain();
+    wetGain.gain.value = 0.36;
+
+    const dryGain = synthCtx.createGain();
+    dryGain.gain.value = 0.85;
+
+    // 温かみのあるローパスフィルタ
+    const warmthFilter = synthCtx.createBiquadFilter();
+    warmthFilter.type = 'lowpass';
+    warmthFilter.frequency.value = 3800;
+
+    masterOut.connect(warmthFilter);
+    warmthFilter.connect(dryGain);
+    warmthFilter.connect(reverbNode);
+    reverbNode.connect(wetGain);
+
+    dryGain.connect(synthCtx.destination);
+    wetGain.connect(synthCtx.destination);
+  }
+}
+
+// 押さえ方（フレット配列）から6弦→1弦へとストラムして豊かな残響で鳴らす
+function playChordSound(chordObj, targetEl = null) {
+  if (!chordObj) return;
+  ensureSynth();
+
+  if (targetEl) {
+    targetEl.classList.remove('ringing');
+    void targetEl.offsetWidth;
+    targetEl.classList.add('ringing');
+  }
+
+  const shapeStr = getShape(chordObj);
+  const frets = (shapeStr.includes('-') ? shapeStr.split('-') : [...shapeStr])
+    .map(x => x === 'x' ? -1 : parseInt(x, 10));
+
+  const now = synthCtx.currentTime;
+  let strumIndex = 0;
+
+  frets.forEach((fret, stringIdx) => {
+    if (fret < 0) return;
+
+    const midi = STRING_OPEN_MIDI[stringIdx] + fret;
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    // 6弦から1弦へ向かって32msずつずらしてストローク感を再現
+    const startTime = now + strumIndex * 0.032;
+    const duration = 2.6;
+    strumIndex++;
+
+    // 弦の豊かな倍音構成（基音三角波 ＋ 2倍音・3倍音サイン波 ＋ ボディ共鳴）
+    const osc1 = synthCtx.createOscillator();
+    const osc2 = synthCtx.createOscillator();
+    const osc3 = synthCtx.createOscillator();
+
+    osc1.type = 'triangle';
+    osc2.type = 'sine';
+    osc3.type = 'sine';
+
+    // わずかなデチューンでアコースティック弦の揺らぎを付加
+    osc1.frequency.setValueAtTime(freq, startTime);
+    osc2.frequency.setValueAtTime(freq * 2.001, startTime);
+    osc3.frequency.setValueAtTime(freq * 2.998, startTime);
+
+    const g1 = synthCtx.createGain();
+    const g2 = synthCtx.createGain();
+    const g3 = synthCtx.createGain();
+
+    // 低音弦ほど太く長く響かせる
+    const bassBoost = stringIdx < 2 ? 1.18 : 0.92;
+    g1.gain.value = 0.24 * bassBoost;
+    g2.gain.value = 0.09 * bassBoost;
+    g3.gain.value = 0.035;
+
+    // ピックが弦を弾く瞬間の明るさから徐々に丸くなるフィルタエンベロープ
+    const stringFilter = synthCtx.createBiquadFilter();
+    stringFilter.type = 'lowpass';
+    stringFilter.frequency.setValueAtTime(freq * 7.5, startTime);
+    stringFilter.frequency.exponentialRampToValueAtTime(Math.max(320, freq * 1.8), startTime + 1.4);
+
+    // 弦の自然なアタック＆ロングサステインエンベロープ
+    const envGain = synthCtx.createGain();
+    envGain.gain.setValueAtTime(0.0001, startTime);
+    envGain.gain.linearRampToValueAtTime(1.0, startTime + 0.014);
+    envGain.gain.exponentialRampToValueAtTime(0.38, startTime + 0.45);
+    envGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    osc1.connect(g1);
+    osc2.connect(g2);
+    osc3.connect(g3);
+
+    g1.connect(stringFilter);
+    g2.connect(stringFilter);
+    g3.connect(stringFilter);
+
+    stringFilter.connect(envGain);
+    envGain.connect(masterOut);
+
+    osc1.start(startTime);
+    osc2.start(startTime);
+    osc3.start(startTime);
+
+    osc1.stop(startTime + duration + 0.05);
+    osc2.stop(startTime + duration + 0.05);
+    osc3.stop(startTime + duration + 0.05);
+  });
+}
 
 function setStatus(text, isError = false) {
   const el = $('msg');
@@ -569,7 +756,7 @@ function setStatus(text, isError = false) {
   el.classList.toggle('err', isError);
 }
 
-// メロディ分離型クロマ解析：ベース帯域(ルート)と和音帯域を分けて照合
+// メロディ分離型クロマ解析
 function detect(buf, rate, prevRoot = -1) {
   const n = buf.length;
   let sumSq = 0;
@@ -588,7 +775,6 @@ function detect(buf, rate, prevRoot = -1) {
   const harmCh = new Float64Array(12);
   const step = rate > 32000 ? 2 : 1;
 
-  // 1. ベース帯域（MIDI 36:C2 〜 55:G3）でルート音候補を抽出
   for (let m = 36; m <= 55; m++) {
     const freq = 440 * Math.pow(2, (m - 69) / 12);
     const omega = (2 * Math.PI * freq) / rate;
@@ -603,7 +789,6 @@ function detect(buf, rate, prevRoot = -1) {
     bassCh[m % 12] += Math.sqrt(Math.max(0, a * a + b * b - cStep * a * b));
   }
 
-  // 2. 和音帯域（MIDI 48:C3 〜 74:D5：高音リードメロディの倍音過多を抑制）
   for (let m = 48; m <= 74; m++) {
     const freq = 440 * Math.pow(2, (m - 69) / 12);
     const omega = (2 * Math.PI * freq) / rate;
@@ -620,7 +805,6 @@ function detect(buf, rate, prevRoot = -1) {
     harmCh[m % 12] += mag * rolloff;
   }
 
-  // 背景ノイズフロアを除去して和音輪郭を明確化
   const clean = (arr) => {
     const sorted = [...arr].sort((x, y) => x - y);
     const floor = sorted[3] * 0.7;
@@ -640,7 +824,6 @@ function detect(buf, rate, prevRoot = -1) {
 
   let best = null, top = 0;
   for (let r = 0; r < 12; r++) {
-    // 5度下・5度上のベース誤認を和音一致度で補正
     const bassScore = bNorm[r] * 0.75 + bNorm[(r + 7) % 12] * 0.25;
     for (const q in T) {
       const t = T[q];
@@ -648,11 +831,9 @@ function detect(buf, rate, prevRoot = -1) {
       for (const interval of t) hScore += hNorm[(r + interval) % 12];
       hScore /= Math.sqrt(t.length);
 
-      // 構成音にルートが含まれているか確認
       const rootInChord = t.includes(0) ? 1.0 : 0.8;
       let score = (bassScore * 0.48 + hScore * 0.52) * rootInChord;
       if (t.length > 3) score *= 0.92;
-      // 直前と同じルートへのごく弱い連続性バイアス（メロディ飛び火防止）
       if (prevRoot === r) score *= 1.03;
 
       if (score > top) {
@@ -745,6 +926,8 @@ function diagramSVG(v) {
 }
 
 function updateActiveHUD(chordObj, nextObj, progressRatio = 0) {
+  currentHudChord = chordObj;
+  nextHudChord = nextObj;
   const curLabel = chordName(chordObj);
   const nextLabel = chordName(nextObj);
   $('now').textContent = curLabel;
@@ -754,13 +937,24 @@ function updateActiveHUD(chordObj, nextObj, progressRatio = 0) {
   if (chordObj) {
     const shapeStr = getShape(chordObj);
     $('active-diagram').innerHTML = `
-      <div style="font-weight:800;font-size:15px;margin-bottom:2px;">${curLabel}</div>
+      <div class="shape-card-head">
+        <span style="font-weight:800;font-size:15px;">${curLabel}</span>
+        ${SVG_ICONS.speaker}
+      </div>
       ${diagramSVG(shapeStr)}
     `;
   } else {
     $('active-diagram').innerHTML = `<span style="font-size:12px;color:var(--muted);">押さえ方ガイド</span>`;
   }
 }
+
+// HUDのコード表示・指板図タップで試聴
+$('now-box').onclick = () => playChordSound(currentHudChord, $('now-box'));
+$('active-diagram').onclick = () => playChordSound(currentHudChord, $('active-diagram'));
+$('next-row').onclick = (e) => {
+  e.stopPropagation();
+  playChordSound(nextHudChord, $('next-row'));
+};
 
 function render() {
   $('key-info').textContent = `キー ${shift > 0 ? '+' : ''}${shift}　／　原曲キーで弾くなら カポ ${capo()}`;
@@ -784,6 +978,8 @@ function render() {
       render();
     };
     cell.onclick = () => {
+      // タップしたコードの音を響かせる
+      playChordSound(m, cell);
       if (player.src) {
         player.currentTime = m.start;
         if (player.paused) player.play().catch(() => {});
@@ -793,10 +989,27 @@ function render() {
     return cell;
   }));
 
-  const uniqueMap = new Map(merged.map(m => [m.label, getShape(m)]));
-  $('shapes').innerHTML = [...uniqueMap].map(([k, v]) =>
-    `<div class="shape-card"><div>${k}</div>${diagramSVG(v)}</div>`
-  ).join('');
+  // 登場コード一覧（タップでコード音を響かせる）
+  const uniqueMap = new Map();
+  for (const m of merged) {
+    if (!uniqueMap.has(m.label)) {
+      uniqueMap.set(m.label, m);
+    }
+  }
+  $('shapes').replaceChildren(...[...uniqueMap].map(([k, chordObj]) => {
+    const card = document.createElement('div');
+    card.className = 'shape-card';
+    card.title = `${k} を鳴らす`;
+    card.innerHTML = `
+      <div class="shape-card-head">
+        <span>${k}</span>
+        ${SVG_ICONS.speaker}
+      </div>
+      ${diagramSVG(getShape(chordObj))}
+    `;
+    card.onclick = () => playChordSound(chordObj, card);
+    return card;
+  }));
 
   if (player.paused && merged.length > 0) {
     const targetIdx = activeIdx >= 0 && activeIdx < merged.length ? activeIdx : 0;
@@ -948,7 +1161,6 @@ $('file').onchange = async (ev) => {
       }
     }
 
-    // 5フレーム窓の多数決フィルタでボーカル・リードメロディの瞬間的な飛び火を除去
     const smoothed = rawFrames.map((frame, i) => {
       const counts = new Map();
       for (let j = Math.max(0, i - 2); j <= Math.min(rawFrames.length - 1, i + 2); j++) {
@@ -977,7 +1189,6 @@ $('file').onchange = async (ev) => {
       }
     }
 
-    // 0.75秒未満の細切れブロックは前後のコードに吸収して進行を安定化
     const minDur = 0.75;
     const cleaned = [];
     for (const seg of timeline) {
@@ -992,7 +1203,7 @@ $('file').onchange = async (ev) => {
 
     if (timeline.length > 0) {
       timeline[timeline.length - 1].end = audioBuf.duration;
-      setStatus(`解析完了（${getMergedTimeline().length}ブロック）。下の「再生」でスタートできます。`);
+      setStatus(`解析完了（${getMergedTimeline().length}ブロック）。コードをタップすると試聴できます。`);
     } else {
       setStatus('コードが検出できませんでした。別の曲でお試しください。', true);
     }
@@ -1006,7 +1217,7 @@ $('file').onchange = async (ev) => {
   ev.target.value = '';
 };
 
-// リアルタイムマイク・PC音声取り込み（メロディ平滑化版）
+// リアルタイムマイク・PC音声取り込み
 function stopLive() {
   clearInterval(timer);
   stream?.getTracks().forEach(t => t.stop());
@@ -1066,7 +1277,6 @@ async function listenLive(labelEl, getMedia) {
       liveHistory.push(c);
       if (liveHistory.length > 4) liveHistory.shift();
 
-      // 直近4回のうち3回以上一致したコードのみ確定（メロディの瞬間誤認を防止）
       const counts = new Map();
       for (const item of liveHistory) {
         const key = `${item.r}:${item.q}`;
