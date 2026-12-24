@@ -3,30 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>コード拾い Pro - 同期ギター練習プレイヤー</title>
+<title>Chord Picker Pro</title>
 <style>
 :root {
-  --bg: #f4f1ec;
-  --fg: #1d1a17;
+  --bg: #f6f6f7;
+  --fg: #111113;
   --card: #ffffff;
-  --sub-card: #f9f7f4;
-  --line: #e2dace;
-  --ac: #e0641f;
-  --ac-soft: rgba(224, 100, 31, 0.14);
+  --sub-card: #fafafa;
+  --line: #e4e4e7;
+  --ac: #111113;
+  --ac-soft: rgba(17, 17, 19, 0.08);
   --on: #ffffff;
-  --muted: #787067;
+  --muted: #71717a;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f0e11;
-    --fg: #f3efe8;
-    --card: #1b191f;
-    --sub-card: #242129;
-    --line: #302c36;
-    --ac: #ff8a3d;
-    --ac-soft: rgba(255, 138, 61, 0.18);
-    --on: #1b0d03;
+    --bg: #0c0c0e;
+    --fg: #fafafa;
+    --card: #141417;
+    --sub-card: #1c1c21;
+    --line: #27272e;
+    --ac: #ffffff;
+    --ac-soft: rgba(255, 255, 255, 0.12);
+    --on: #0c0c0e;
     color-scheme: dark;
   }
 }
@@ -35,8 +35,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 15px/1.5 system-ui, -apple-system, sans-serif;
-  padding-bottom: 135px;
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
+  padding-bottom: 140px;
 }
 main {
   max-width: 720px;
@@ -49,30 +49,50 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 2px 4px;
 }
-h1 { margin: 0; font-size: 20px; letter-spacing: .04em; }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
 .badge {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 99px;
-  background: var(--ac-soft);
-  color: var(--ac);
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--muted);
+  letter-spacing: .06em;
 }
 section {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 18px;
   padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
 }
 h2 {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   font-size: 12px;
+  font-weight: 600;
   color: var(--muted);
-  letter-spacing: .08em;
+  letter-spacing: .06em;
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+.icon {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
 }
 
 /* リアルタイム演奏HUD */
@@ -83,7 +103,7 @@ h2 {
   align-items: center;
   background: var(--sub-card);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 14px;
   padding: 14px;
 }
 @media (max-width: 480px) {
@@ -94,18 +114,19 @@ h2 {
   position: relative;
 }
 .label-tag {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--muted);
-  letter-spacing: .1em;
+  letter-spacing: .12em;
 }
 #now {
   font-size: 64px;
   font-weight: 800;
-  color: var(--ac);
-  line-height: 1.1;
+  color: var(--fg);
+  line-height: 1.08;
   margin: 4px 0;
   min-height: 70px;
+  letter-spacing: -.02em;
 }
 .next-row {
   display: inline-flex;
@@ -113,27 +134,27 @@ h2 {
   gap: 8px;
   background: var(--card);
   border: 1px solid var(--line);
-  padding: 4px 12px;
+  padding: 4px 14px;
   border-radius: 99px;
-  font-size: 14px;
+  font-size: 13px;
 }
 #next {
-  font-weight: 800;
-  font-size: 18px;
+  font-weight: 700;
+  font-size: 17px;
   color: var(--fg);
 }
 .progress-wrap {
-  height: 6px;
+  height: 4px;
   background: var(--line);
-  border-radius: 6px;
+  border-radius: 4px;
   overflow: hidden;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 #chord-progress {
   height: 100%;
   width: 0%;
   background: var(--ac);
-  transition: width 0.08s linear;
+  transition: width 0.06s linear;
 }
 .active-diagram {
   display: flex;
@@ -142,11 +163,11 @@ h2 {
   justify-content: center;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 10px;
-  min-height: 145px;
+  min-height: 146px;
 }
-.active-diagram svg {
+.active-diagram svg.fretboard {
   width: 105px;
   height: auto;
 }
@@ -154,9 +175,10 @@ h2 {
 /* ボタン・入力 */
 button, .file, select {
   font: inherit;
+  font-size: 14px;
   font-weight: 600;
-  min-height: 46px;
-  padding: 10px 12px;
+  min-height: 44px;
+  padding: 9px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
@@ -166,10 +188,10 @@ button, .file, select {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  transition: transform .05s, background .15s;
+  gap: 6px;
+  transition: transform .05s, background .15s, border-color .15s;
 }
-button:active, .file:active { transform: scale(0.97); }
+button:active, .file:active { transform: scale(0.98); }
 .primary {
   background: var(--ac);
   border-color: var(--ac);
@@ -183,17 +205,17 @@ button:active, .file:active { transform: scale(0.97); }
   margin-top: 10px;
 }
 #meter {
-  height: 6px;
-  border-radius: 6px;
+  height: 4px;
+  border-radius: 4px;
   background: var(--line);
   overflow: hidden;
-  margin: 10px 0 6px;
+  margin: 12px 0 8px;
 }
 #level {
   height: 100%;
   width: 0;
   background: var(--ac);
-  transition: width .12s;
+  transition: width .1s;
 }
 #msg {
   text-align: center;
@@ -202,22 +224,35 @@ button:active, .file:active { transform: scale(0.97); }
   word-break: break-word;
 }
 #msg.err {
-  color: #e53935;
+  color: #dc2626;
   font-weight: 600;
 }
 #key-info {
   display: block;
   text-align: center;
-  margin: 10px 0 6px;
-  font-size: 15px;
+  margin: 12px 0 6px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .options-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 16px;
   justify-content: center;
   font-size: 13px;
+  color: var(--muted);
   margin-top: 8px;
+}
+.options-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+input[type="checkbox"] {
+  accent-color: var(--ac);
+  width: 15px;
+  height: 15px;
 }
 
 /* タイムラインコード譜 */
@@ -243,41 +278,42 @@ button:active, .file:active { transform: scale(0.97); }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 64px;
+  min-height: 62px;
   padding: 6px 4px;
   border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--sub-card);
   cursor: pointer;
+  transition: background .12s, color .12s, border-color .12s;
 }
 .chord-cell .c-name {
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 800;
 }
 .chord-cell .c-time {
   font-size: 10px;
   color: var(--muted);
   margin-top: 2px;
+  font-variant-numeric: tabular-nums;
 }
 .chord-cell.active {
   background: var(--ac);
   border-color: var(--ac);
   color: var(--on);
-  box-shadow: 0 4px 12px var(--ac-soft);
 }
 .chord-cell.active .c-time {
   color: var(--on);
-  opacity: 0.85;
+  opacity: 0.75;
 }
 .chord-cell .del-btn {
   position: absolute;
-  top: 2px;
+  top: 4px;
   right: 4px;
-  font-size: 11px;
-  opacity: 0.45;
-  padding: 2px 4px;
-  line-height: 1;
+  opacity: 0.4;
+  padding: 2px;
+  display: inline-flex;
 }
+.chord-cell .del-btn:hover { opacity: 0.9; }
 
 /* 全コード一覧 */
 #shapes {
@@ -294,7 +330,7 @@ button:active, .file:active { transform: scale(0.97); }
   border-radius: 12px;
   padding: 8px 4px;
 }
-svg {
+svg.fretboard {
   width: 100%;
   fill: currentColor;
   stroke: currentColor;
@@ -310,7 +346,7 @@ svg {
   background: var(--card);
   border-top: 1px solid var(--line);
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
-  box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
   z-index: 100;
   display: none;
 }
@@ -319,13 +355,14 @@ svg {
   max-width: 720px;
   margin: auto;
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 .seek-row {
   display: flex;
   align-items: center;
   gap: 10px;
   font-size: 12px;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 input[type="range"] {
@@ -348,8 +385,15 @@ input[type="range"] {
 <body>
 <main>
   <header>
-    <h1>🎸 コード拾い Pro</h1>
-    <span class="badge">MOBILE READY</span>
+    <div class="brand">
+      <svg class="icon" style="width:22px;height:22px;" viewBox="0 0 24 24">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3"/>
+        <circle cx="18" cy="16" r="3"/>
+      </svg>
+      <h1>コード拾い Pro</h1>
+    </div>
+    <span class="badge">SYNC PLAYER</span>
   </header>
 
   <!-- リアルタイム演奏ガイド -->
@@ -359,7 +403,7 @@ input[type="range"] {
         <div class="label-tag">NOW PLAYING</div>
         <div id="now">–</div>
         <div class="next-row">
-          <span style="font-size:11px;opacity:.7;">NEXT</span>
+          <span style="font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.08em;">NEXT</span>
           <span id="next">–</span>
         </div>
         <div class="progress-wrap">
@@ -375,9 +419,19 @@ input[type="range"] {
     <div id="msg">音源ファイルを選ぶか、マイクを起動してください。</div>
 
     <div class="row">
-      <label class="file primary">📁 曲・動画を選ぶ<input id="file" type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.mp4,.mov" hidden></label>
-      <button id="mic" type="button">🎤 マイク聴き取り</button>
-      <button id="tab" type="button" hidden>💻 PCの音</button>
+      <label class="file primary">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>曲・動画を選ぶ</span>
+        <input id="file" type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.mp4,.mov" hidden>
+      </label>
+      <button id="mic" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+        <span id="mic-label">マイク聴き取り</span>
+      </button>
+      <button id="tab" type="button" hidden>
+        <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        <span id="tab-label">PCの音</span>
+      </button>
     </div>
   </section>
 
@@ -385,9 +439,18 @@ input[type="range"] {
   <section>
     <h2>キー・カポ調整</h2>
     <div class="row">
-      <button id="down" type="button">♭ 半音下げる</button>
-      <button id="up" type="button">♯ 半音上げる</button>
-      <button id="easy" type="button" class="primary">✨ 弾きやすく(カポ)</button>
+      <button id="down" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>半音下げる</span>
+      </button>
+      <button id="up" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>半音上げる</span>
+      </button>
+      <button id="easy" type="button" class="primary">
+        <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span>弾きやすく</span>
+      </button>
     </div>
     <b id="key-info"></b>
     <div class="options-bar">
@@ -404,9 +467,18 @@ input[type="range"] {
     </h2>
     <div id="sheet"></div>
     <div class="row">
-      <button id="copy" type="button">📋 コピー</button>
-      <button id="undo" type="button">↩ 1つ戻す</button>
-      <button id="clear" type="button">🗑 全消去</button>
+      <button id="copy" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <span>コピー</span>
+      </button>
+      <button id="undo" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        <span>1つ戻す</span>
+      </button>
+      <button id="clear" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        <span>全消去</span>
+      </button>
     </div>
   </section>
 
@@ -427,9 +499,18 @@ input[type="range"] {
     </div>
     <div class="ctrl-row">
       <div style="display:flex;gap:6px;">
-        <button id="skip-back" type="button">⏪ -5秒</button>
-        <button id="play-btn" type="button" class="primary" style="min-width:96px;">▶ 再生</button>
-        <button id="skip-fwd" type="button">+5秒 ⏩</button>
+        <button id="skip-back" type="button">
+          <svg class="icon" viewBox="0 0 24 24"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg>
+          <span>5秒</span>
+        </button>
+        <button id="play-btn" type="button" class="primary" style="min-width:104px;">
+          <svg class="icon" id="play-icon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span id="play-label">再生</span>
+        </button>
+        <button id="skip-fwd" type="button">
+          <span>5秒</span>
+          <svg class="icon" viewBox="0 0 24 24"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg>
+        </button>
       </div>
       <select id="speed" title="再生速度">
         <option value="0.7">0.7x 練習</option>
@@ -465,6 +546,12 @@ const OPEN = {
   Cadd9: 'x32030', Gadd9: '320203', Dadd9: 'x54230', Eadd9: '024100'
 };
 
+const SVG_ICONS = {
+  play: '<polygon points="5 3 19 12 5 21 5 3"/>',
+  pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+  close: '<svg style="width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+};
+
 const $ = id => document.getElementById(id);
 const player = $('player');
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -482,31 +569,48 @@ function setStatus(text, isError = false) {
   el.classList.toggle('err', isError);
 }
 
-// 事前計算済み三角関数テーブルでスマホでも超高速にクロマ解析
+// 高感度クロマ解析（入力正規化＋低音ルート強調＋緩やかなしきい値）
 function detect(buf, rate) {
   const n = buf.length;
-  let e = 0;
-  for (let i = 0; i < n; i++) e += buf[i] * buf[i];
-  if (Math.sqrt(e / n) < 0.0015) return null;
+  let sumSq = 0;
+  let peak = 0;
+  for (let i = 0; i < n; i++) {
+    const v = buf[i];
+    const abs = v < 0 ? -v : v;
+    if (abs > peak) peak = abs;
+    sumSq += v * v;
+  }
+  const rms = Math.sqrt(sumSq / n);
+  // 静寂判定を大幅に緩和（スマホマイクや小音量録音でも拾う）
+  if (rms < 0.00035 || peak < 0.0015) return null;
+
+  // 音量レベルに左右されないよう入力信号を正規化（AGC効果）
+  const gain = 1.0 / (peak || 1);
 
   const ch = new Float64Array(12);
-  for (let m = 40; m < 84; m++) {
+  const step = rate > 32000 ? 2 : 1;
+
+  for (let m = 36; m < 84; m++) {
     const freq = 440 * Math.pow(2, (m - 69) / 12);
     const omega = (2 * Math.PI * freq) / rate;
-    const c = 2 * Math.cos(omega);
-    let a = 0, b = 0;
-    // 2サンプル間引き（ナイキスト十分な帯域）でスマホのCPU負荷を半分に削減
-    const step = rate > 32000 ? 2 : 1;
     const cStep = 2 * Math.cos(omega * step);
+    let a = 0, b = 0;
     for (let i = 0; i < n; i += step) {
       const win = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n);
-      const s = buf[i] * win + cStep * a - b;
+      const s = (buf[i] * gain) * win + cStep * a - b;
       b = a;
       a = s;
     }
     const mag = Math.sqrt(Math.max(0, a * a + b * b - cStep * a * b));
-    ch[m % 12] += mag * (m < 53 ? 1.35 : 1.0);
+    // ベース音域（C2〜E3）を強く評価してコードのルート変化を敏感に捉える
+    const weight = m < 52 ? 1.55 : (m < 64 ? 1.15 : 0.85);
+    ch[m % 12] += mag * weight;
   }
+
+  // クロマの最小値（ノイズフロア）を差し引いてコントラストを強調
+  let minCh = Infinity;
+  for (let i = 0; i < 12; i++) if (ch[i] < minCh) minCh = ch[i];
+  for (let i = 0; i < 12; i++) ch[i] = Math.max(0, ch[i] - minCh * 0.65);
 
   const norm = Math.hypot(...ch) || 1;
   let best = null, top = 0;
@@ -515,14 +619,15 @@ function detect(buf, rate) {
     for (const q in T) {
       const t = T[q];
       let s = t.reduce((v, interval) => v + ch[(r + interval) % 12], 0) / norm / Math.sqrt(t.length);
-      if (t.length > 3) s *= 0.94;
+      if (t.length > 3) s *= 0.95;
       if (s > top) {
         top = s;
         best = { r, q };
       }
     }
   }
-  return top > 0.56 ? best : null;
+  // しきい値を0.46に下げ、打楽器や歌が混ざる音源でもコード変化を見逃さない
+  return top > 0.46 ? best : null;
 }
 
 const simplifyQuality = q => {
@@ -602,7 +707,7 @@ function diagramSVG(v) {
     }
   });
   if (base > 1) g += `<text x="68" y="27" stroke="none" font-weight="bold">${base}f</text>`;
-  return `<svg viewBox="0 0 84 82">${g}</svg>`;
+  return `<svg class="fretboard" viewBox="0 0 84 82">${g}</svg>`;
 }
 
 function updateActiveHUD(chordObj, nextObj, progressRatio = 0) {
@@ -615,7 +720,7 @@ function updateActiveHUD(chordObj, nextObj, progressRatio = 0) {
   if (chordObj) {
     const shapeStr = getShape(chordObj);
     $('active-diagram').innerHTML = `
-      <div style="font-weight:800;font-size:16px;margin-bottom:2px;">${curLabel}</div>
+      <div style="font-weight:800;font-size:15px;margin-bottom:2px;">${curLabel}</div>
       ${diagramSVG(shapeStr)}
     `;
   } else {
@@ -635,7 +740,7 @@ function render() {
     cell.innerHTML = `
       <span class="c-name">${m.label}</span>
       <span class="c-time">${fmtTime(m.start)}</span>
-      <span class="del-btn" title="削除">✕</span>
+      <span class="del-btn" title="削除">${SVG_ICONS.close}</span>
     `;
     cell.querySelector('.del-btn').onclick = (e) => {
       e.stopPropagation();
@@ -711,20 +816,25 @@ function startSyncLoop() {
   rafId = requestAnimationFrame(loop);
 }
 
+function setPlayButtonState(isPlaying) {
+  $('play-icon').innerHTML = isPlaying ? SVG_ICONS.pause : SVG_ICONS.play;
+  $('play-label').textContent = isPlaying ? '一時停止' : '再生';
+}
+
 player.addEventListener('loadedmetadata', () => {
   $('seek').max = player.duration;
   $('dur-time').textContent = fmtTime(player.duration);
 });
 player.addEventListener('play', () => {
-  $('play-btn').textContent = '⏸ 一時停止';
+  setPlayButtonState(true);
   startSyncLoop();
 });
 player.addEventListener('pause', () => {
-  $('play-btn').textContent = '▶ 再生';
+  setPlayButtonState(false);
   cancelAnimationFrame(rafId);
 });
 player.addEventListener('ended', () => {
-  $('play-btn').textContent = '▶ 再生';
+  setPlayButtonState(false);
   activeIdx = -1;
 });
 
@@ -752,7 +862,7 @@ $('speed').onchange = () => {
   player.playbackRate = parseFloat($('speed').value);
 };
 
-// ファイル読み込み＆解析（スマホ対応版）
+// ファイル読み込み＆高感度タイムライン解析
 $('file').onchange = async (ev) => {
   const f = ev.target.files[0];
   if (!f) return;
@@ -771,7 +881,7 @@ $('file').onchange = async (ev) => {
     if (ac.state === 'suspended') await ac.resume();
 
     const arrayBuf = await f.arrayBuffer();
-    setStatus('音声データをデコード中…（数秒かかります）');
+    setStatus('音声データをデコード中…');
     const audioBuf = await ac.decodeAudioData(arrayBuf);
 
     const len = audioBuf.length;
@@ -783,79 +893,82 @@ $('file').onchange = async (ev) => {
     }
 
     const rate = audioBuf.sampleRate;
-    const winSize = 8192; // スマホメモリ・速度に最適なウィンドウサイズ
-    const hopSec = 0.35;
+    const winSize = 8192;
+    const hopSec = 0.25; // 0.25秒刻みで細かいコードチェンジも逃さない
     const step = Math.round(rate * hopSec);
 
     timeline = [];
     activeIdx = -1;
-    let prevCandidate = null;
-    let candCount = 0;
 
+    // 1フレーム単位の検出結果を一度すべて取得
+    const rawFrames = [];
     for (let i = 0, k = 0; i + winSize <= len; i += step, k++) {
       const tStart = i / rate;
-      const tEnd = (i + step) / rate;
       const detected = detect(mono.subarray(i, i + winSize), rate);
+      rawFrames.push({ tStart, detected });
 
-      if (detected) {
-        const key = detected.r + detected.q;
-        if (prevCandidate === key) {
-          candCount++;
-        } else {
-          prevCandidate = key;
-          candCount = 1;
-        }
-
-        if (candCount >= 2) {
-          const lastItem = timeline[timeline.length - 1];
-          if (lastItem && lastItem.r === detected.r && lastItem.q === detected.q) {
-            lastItem.end = tEnd;
-          } else {
-            if (lastItem) lastItem.end = tStart;
-            timeline.push({
-              r: detected.r,
-              q: detected.q,
-              start: Math.max(0, tStart - hopSec),
-              end: tEnd
-            });
-          }
-        }
-      }
-
-      if (k % 20 === 0) {
+      if (k % 30 === 0) {
         setStatus(`解析中… ${Math.round((i / len) * 100)}%`);
         await new Promise(r => setTimeout(r, 0));
       }
     }
 
+    // 1フレームだけの瞬間ノイズのみ除去し、2フレーム（0.5秒）以上続くコード変化を敏感に反映
+    for (let i = 0; i < rawFrames.length; i++) {
+      const cur = rawFrames[i].detected;
+      if (!cur) continue;
+      const prev = i > 0 ? rawFrames[i - 1].detected : null;
+      const next = i + 1 < rawFrames.length ? rawFrames[i + 1].detected : null;
+
+      const matchesPrev = prev && prev.r === cur.r && prev.q === cur.q;
+      const matchesNext = next && next.r === cur.r && next.q === cur.q;
+
+      if (matchesPrev || matchesNext) {
+        const tStart = rawFrames[i].tStart;
+        const tEnd = tStart + hopSec;
+        const lastItem = timeline[timeline.length - 1];
+        if (lastItem && lastItem.r === cur.r && lastItem.q === cur.q) {
+          lastItem.end = tEnd;
+        } else {
+          if (lastItem) lastItem.end = tStart;
+          timeline.push({
+            r: cur.r,
+            q: cur.q,
+            start: tStart,
+            end: tEnd
+          });
+        }
+      }
+    }
+
     if (timeline.length > 0) {
       timeline[timeline.length - 1].end = audioBuf.duration;
-      setStatus(`解析完了！（${getMergedTimeline().length}ブロック）下の「▶ 再生」でスタート！`);
+      setStatus(`解析完了（${getMergedTimeline().length}ブロック）。下の「再生」でスタートできます。`);
     } else {
-      setStatus('音が小さすぎるか、コードが検出できませんでした。別の曲でお試しください。', true);
+      setStatus('コードが検出できませんでした。別の曲でお試しください。', true);
     }
     render();
   } catch (e) {
     console.error(e);
-    setStatus(`解析エラー: ${e.name || '失敗'} - ${e.message || 'このファイル形式はスマホブラウザで非対応の可能性があります（MP3/M4A推奨）'}`, true);
+    setStatus(`解析エラー: ${e.name || '失敗'} - ${e.message || '非対応のファイル形式の可能性があります（MP3/M4A推奨）'}`, true);
   } finally {
     if (ac && ac.state !== 'closed') ac.close().catch(() => {});
   }
   ev.target.value = '';
 };
 
-// リアルタイムマイク・PC音声取り込み（スマホタップジェスチャー対応）
+// リアルタイムマイク・PC音声取り込み（高感度版）
 function stopLive() {
   clearInterval(timer);
   stream?.getTracks().forEach(t => t.stop());
   if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
   stream = ctx = null;
-  $('mic').textContent = '🎤 マイク聴き取り';
-  $('tab').textContent = '💻 PCの音';
+  $('mic-label').textContent = 'マイク聴き取り';
+  $('tab-label').textContent = 'PCの音';
   $('level').style.width = '0';
 }
 
-async function listenLive(btn, getMedia) {
+async function listenLive(labelEl, getMedia) {
   if (stream) {
     stopLive();
     setStatus('停止しました。');
@@ -864,7 +977,6 @@ async function listenLive(btn, getMedia) {
   if (!player.paused) player.pause();
 
   try {
-    // 重要: タップの同期処理内で先にAudioContextを作ってunlockする（iOS Safari対策）
     ctx = new AudioCtx();
     if (ctx.state === 'suspended') await ctx.resume();
 
@@ -895,8 +1007,9 @@ async function listenLive(btn, getMedia) {
       for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
       const rms = Math.sqrt(sum / buf.length);
 
-      $('level').style.width = Math.min(100, rms * 800) + '%';
-      setStatus(rms < 0.0015 ? '🎤 聴き取り中（もっとギターやスピーカーに近づけてください）' : '🔴 音を認識中…');
+      // メーター表示の感度を上げて小さな音でも反応が分かるようにする
+      $('level').style.width = Math.min(100, rms * 1800) + '%';
+      setStatus(rms < 0.0005 ? '聴き取り中（音を鳴らしてください）' : '聴き取り中…');
 
       const c = detect(buf, ctx.sampleRate);
       if (!c) return;
@@ -904,6 +1017,7 @@ async function listenLive(btn, getMedia) {
       streak = (k === lastKey) ? streak + 1 : 1;
       lastKey = k;
 
+      // 200ms × 2回 = 0.4秒の安定で即座にコードを切り替え
       if (streak === 2) {
         const elapsed = (performance.now() - startTime) / 1000;
         const lastItem = timeline[timeline.length - 1];
@@ -912,30 +1026,36 @@ async function listenLive(btn, getMedia) {
         updateActiveHUD(c, null, 0);
         render();
       }
-    }, 300);
+    }, 200);
 
-    btn.textContent = '■ 停止';
+    labelEl.textContent = '停止';
   } catch (e) {
     console.error(e);
     stopLive();
-    setStatus(`マイク起動エラー: ${e.name}（ブラウザ設定でマイクが許可されているか確認してください）`, true);
+    setStatus(`マイク起動エラー: ${e.name}（ブラウザ設定でマイク許可を確認してください）`, true);
   }
 }
 
 $('mic').onclick = () => {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    setStatus('このブラウザではマイク機能がサポートされていません（SafariまたはChromeでお試しください）。', true);
+    setStatus('このブラウザではマイク機能がサポートされていません。', true);
     return;
   }
-  listenLive($('mic'), () =>
-    navigator.mediaDevices.getUserMedia({ audio: true })
+  listenLive($('mic-label'), () =>
+    navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: true
+      }
+    })
   );
 };
 
 if (navigator.mediaDevices?.getDisplayMedia && !/Android|iPhone|iPad/i.test(navigator.userAgent)) {
   $('tab').hidden = false;
 }
-$('tab').onclick = () => listenLive($('tab'), () =>
+$('tab').onclick = () => listenLive($('tab-label'), () =>
   navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
 );
 
